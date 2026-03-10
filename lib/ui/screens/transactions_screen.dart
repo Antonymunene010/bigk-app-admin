@@ -1,0 +1,590 @@
+import 'package:flutter/material.dart';
+
+import '../../services/admin_api.dart';
+import '../../services/localization_service.dart';
+import '../../theme/app_theme.dart';
+
+class TransactionsScreen extends StatefulWidget {
+  const TransactionsScreen({super.key});
+
+  @override
+  State<TransactionsScreen> createState() => _TransactionsScreenState();
+}
+
+class _TransactionsScreenState extends State<TransactionsScreen> {
+  String? _typeFilter;
+  final searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  Color _typeColor(String type) {
+    switch (type) {
+      case 'mint':
+        return const Color(0xFF10B981); // Green for purchases
+      case 'spend':
+      case 'redemption':
+        return const Color(0xFFEF4444); // Red for spending
+      case 'reward':
+        return const Color(0xFFF59E0B); // Orange for rewards
+      case 'transfer':
+        return const Color(0xFF3B82F6); // Blue for transfers
+      default:
+        return const Color(0xFF6B7280);
+    }
+  }
+
+  IconData _typeIcon(String type) {
+    switch (type) {
+      case 'mint':
+        return Icons.add_card_rounded;
+      case 'spend':
+      case 'redemption':
+        return Icons.shopping_bag_rounded;
+      case 'reward':
+        return Icons.emoji_events_rounded;
+      case 'transfer':
+        return Icons.swap_horiz_rounded;
+      default:
+        return Icons.receipt_long_rounded;
+    }
+  }
+
+  String _formatRelativeTime(DateTime timestamp) {
+    final diff = DateTime.now().difference(timestamp);
+    if (diff.inMinutes < 1) return context.tr('just_now');
+    if (diff.inMinutes < 60) return '${diff.inMinutes}${context.tr('m_ago')}';
+    if (diff.inHours < 24) return '${diff.inHours}${context.tr('h_ago')}';
+    if (diff.inDays < 7) return '${diff.inDays}${context.tr('d_ago')}';
+    return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      color: isDark ? AdminColors.darkBackground : AdminColors.lightBackground,
+      child: FutureBuilder<List<AdminTransactionSummary>>(
+        future: AdminApi.instance.fetchTransactions(),
+        builder: (context, snapshot) {
+          // Show loading indicator while waiting
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          // Handle error state
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Failed to load transactions',
+                    style: TextStyle(
+                      color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    snapshot.error.toString(),
+                    style: TextStyle(
+                      color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+                      fontSize: 12,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: () => setState(() {}),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(context.tr('retry')),
+                  ),
+                ],
+              ),
+            );
+          }
+          
+          // Get data (may be empty list)
+          final allTransactions = snapshot.data ?? [];
+          final query = searchController.text.toLowerCase();
+          final transactions = allTransactions
+              .where((tx) => _typeFilter == null || tx.type == _typeFilter)
+              .where((tx) => 
+                  tx.id.toLowerCase().contains(query) || 
+                  tx.counterparty.toLowerCase().contains(query) ||
+                  tx.description.toLowerCase().contains(query))
+              .toList();
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: Text(context.tr('all')),
+                          selected: _typeFilter == null,
+                          onSelected: (_) => setState(() => _typeFilter = null),
+                        ),
+                        for (final type in ['mint', 'spend', 'reward'])
+                          ChoiceChip(
+                            label: Text(context.tr('tx_type_$type')),
+                            selected: _typeFilter == type,
+                            onSelected: (_) => setState(() => _typeFilter = type),
+                          ),
+                      ],
+                    ),
+                    const Spacer(),
+                    ElevatedButton.icon(
+                      onPressed: _showManualTransactionDialog,
+                      icon: const Icon(Icons.add),
+                      label: Text(context.tr('transactions')),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFF59E0B),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: '${context.tr('search')} ${context.tr('transactions').toLowerCase()}...',
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: transactions.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.receipt_long_outlined,
+                                size: 64,
+                                color: isDark ? Colors.white24 : Colors.black12,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                context.tr('no_transactions_found'),
+                                style: TextStyle(
+                                  color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.separated(
+                          itemCount: transactions.length,
+                          separatorBuilder: (context, index) => const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final tx = transactions[index];
+                            final color = _typeColor(tx.type);
+                            final icon = _typeIcon(tx.type);
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () => _showDetails(tx),
+                              child: Container(
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      height: 48,
+                                      width: 48,
+                                      decoration: BoxDecoration(
+                                        color: color.withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Icon(icon, color: color, size: 24),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            tx.description,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 15,
+                                              color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: color.withValues(alpha: 0.1),
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  tx.channel,
+                                                  style: TextStyle(
+                                                    color: color,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                tx.counterparty,
+                                                style: TextStyle(
+                                                  color: isDark ? Colors.white60 : AdminColors.lightTextSecondary,
+                                                  fontSize: 13,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          '${tx.amount} K∘',
+                                          style: TextStyle(
+                                            color: color,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _formatRelativeTime(tx.timestamp),
+                                          style: TextStyle(
+                                            color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showDetails(AdminTransactionSummary tx) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(tx.id, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  const Spacer(),
+                  Chip(label: Text(tx.status)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _detailRow(context.tr('counterparty'), tx.counterparty),
+              _detailRow(context.tr('channel'), tx.channel),
+              _detailRow(context.tr('reference'), tx.reference),
+              _detailRow(context.tr('amount'), tx.amount),
+              _detailRow(context.tr('timestamp'), tx.timestamp.toString()),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _showReverseTransactionDialog(tx),
+                    icon: const Icon(Icons.undo, size: 18, color: Colors.orange),
+                    label: Text(context.tr('reverse'), style: const TextStyle(color: Colors.orange)),
+                  ),
+                  TextButton.icon(
+                    onPressed: () {},
+                    icon: const Icon(Icons.download_outlined),
+                    label: Text(context.tr('export_receipt')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showManualTransactionDialog() {
+    final walletController = TextEditingController();
+    final amountController = TextEditingController();
+    final referenceController = TextEditingController();
+    String type = 'reward';
+    bool loading = false;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.add_card, color: Color(0xFFF59E0B)),
+              ),
+              const SizedBox(width: 12),
+              Text(context.tr('create_manual_transaction')),
+            ],
+          ),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: type,
+                  decoration: InputDecoration(labelText: context.tr('transaction_type')),
+                  items: [
+                    DropdownMenuItem(value: 'reward', child: Text(context.tr('reward_mint'))),
+                    DropdownMenuItem(value: 'debit', child: Text(context.tr('debit_take'))),
+                  ],
+                  onChanged: (v) => setDialogState(() => type = v ?? 'reward'),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: walletController,
+                  decoration: InputDecoration(
+                    labelText: context.tr('wallet_id_or_handle'),
+                    hintText: context.tr('wallet_id_hint'),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: amountController,
+                  decoration: InputDecoration(
+                    labelText: context.tr('amount_kcc'),
+                    prefixIcon: const Icon(Icons.monetization_on_outlined),
+                  ),
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: referenceController,
+                  decoration: InputDecoration(
+                    labelText: context.tr('reference_reason'),
+                    hintText: context.tr('reference_hint'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: loading ? null : () => Navigator.pop(context),
+              child: Text(context.tr('cancel')),
+            ),
+            ElevatedButton.icon(
+              onPressed: loading
+                  ? null
+                  : () async {
+                      if (walletController.text.isEmpty ||
+                          amountController.text.isEmpty ||
+                          referenceController.text.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(context.tr('fill_required_fields'))),
+                        );
+                        return;
+                      }
+                      setDialogState(() => loading = true);
+                      try {
+                        await AdminApi.instance.createManualTransaction(
+                          walletIdentifier: walletController.text,
+                          amount: double.parse(amountController.text),
+                          type: type,
+                          reference: referenceController.text,
+                        );
+                        if (context.mounted) Navigator.pop(context);
+                        if (mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(content: Text(context.tr('transaction_created_success')), backgroundColor: Colors.green),
+                          );
+                          setState(() {}); // Refresh list
+                        }
+                      } catch (e) {
+                        setDialogState(() => loading = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                          );
+                        }
+                      }
+                    },
+              icon: loading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.check),
+              label: Text(context.tr('create')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showReverseTransactionDialog(AdminTransactionSummary tx) {
+    final reasonController = TextEditingController();
+    bool loading = false;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.undo, color: Colors.orange),
+              ),
+              const SizedBox(width: 12),
+              Text(context.tr('reverse_transaction')),
+            ],
+          ),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          context.tr('reverse_transaction_warning').replaceAll('{amount}', tx.amount),
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text('${context.tr('transaction_id_label')}: ${tx.id}', style: const TextStyle(fontWeight: FontWeight.w500)),
+                Text(context.tr('counterparty') + ': ${tx.counterparty}'),
+                Text(context.tr('original_amount') + ': ${tx.amount}'),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: reasonController,
+                  decoration: InputDecoration(
+                    labelText: context.tr('reason_reversal'),
+                    hintText: context.tr('reason_reversal_hint'),
+                  ),
+                  maxLines: 2,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: loading ? null : () => Navigator.pop(context),
+              child: Text(context.tr('cancel')),
+            ),
+            ElevatedButton.icon(
+              onPressed: loading
+                  ? null
+                  : () async {
+                      if (reasonController.text.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(context.tr('provide_reason'))),
+                        );
+                        return;
+                      }
+                      setDialogState(() => loading = true);
+                      try {
+                        await AdminApi.instance.reverseTransaction(
+                          tx.id,
+                          reason: reasonController.text,
+                        );
+                        if (context.mounted) Navigator.pop(context);
+                        if (Navigator.of(this.context).canPop()) Navigator.pop(this.context);
+                        if (mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(content: Text(context.tr('transaction_reversed_success')), backgroundColor: Colors.green),
+                          );
+                          setState(() {}); // Refresh list
+                        }
+                      } catch (e) {
+                        setDialogState(() => loading = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                          );
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+              icon: loading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.undo),
+              label: Text(context.tr('reverse_transaction')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(width: 130, child: Text(label, style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? Colors.white54 : AdminColors.lightTextSecondary))),
+          Expanded(child: Text(value)),
+        ],
+      ),
+    );
+  }
+}
