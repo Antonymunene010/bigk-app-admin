@@ -13,8 +13,8 @@ class ApiConfig {
   // Default URLs
   static const String _localBaseUrl = 'http://localhost:8000/api/v1';
   static const String _localServerUrl = 'http://localhost:8000';
-  static const String _prodBaseUrl = 'https://kcc-backend-production.up.railway.app/api/v1';
-  static const String _prodServerUrl = 'https://kcc-backend-production.up.railway.app';
+  static const String _prodBaseUrl = 'https://bigk-admin-production.up.railway.app/api/v1';
+  static const String _prodServerUrl = 'https://bigk-admin-production.up.railway.app';
 
   static String? _envValue(String key) {
     try {
