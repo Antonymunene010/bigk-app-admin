@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import 'package:universal_html/html.dart' as html;
 
 import '../../data/mock_admin_data.dart';
 import '../../services/admin_api.dart';

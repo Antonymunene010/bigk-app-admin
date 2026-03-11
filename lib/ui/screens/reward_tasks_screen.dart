@@ -999,7 +999,7 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
                       DropdownButtonFormField<String>(
                         value: _status,
                         decoration: const InputDecoration(labelText: 'Initial Status'),
-                        items: const [
+                        items: [
                           DropdownMenuItem(value: 'draft', child: Text(context.tr('draft'))),
                           DropdownMenuItem(value: 'live', child: Text(context.tr('live_published'))),
                           DropdownMenuItem(value: 'paused', child: Text(context.tr('paused'))),
@@ -1529,7 +1529,7 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
                       DropdownButtonFormField<String>(
                         value: _status,
                         decoration: const InputDecoration(labelText: 'Status'),
-                        items: const [
+                        items: [
                           DropdownMenuItem(value: 'draft', child: Text(context.tr('draft'))),
                           DropdownMenuItem(value: 'live', child: Text(context.tr('live_published'))),
                           DropdownMenuItem(value: 'paused', child: Text(context.tr('paused'))),

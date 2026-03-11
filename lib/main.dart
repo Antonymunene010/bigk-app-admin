@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'services/admin_auth_service.dart';
@@ -10,6 +11,13 @@ import 'ui/shell/admin_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (_) {
+    try {
+      dotenv.testLoad(fileInput: '');
+    } catch (_) {}
+  }
   await SettingsService.instance.initialize();
   runApp(const KCCAdminApp());
 }

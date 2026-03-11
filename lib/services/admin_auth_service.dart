@@ -1,11 +1,11 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
+import 'pkce_service.dart';
 
 /// Admin authentication session
 class AdminSession {
@@ -51,6 +51,7 @@ class AdminSession {
 /// Service for admin authentication
 class AdminAuthService {
   static final AdminAuthService _instance = AdminAuthService._internal();
+  static const PkceService _pkceService = PkceService();
   factory AdminAuthService() => _instance;
   AdminAuthService._internal();
 
@@ -104,10 +105,10 @@ class AdminAuthService {
     required String password,
   }) async {
     try {
-      final codeVerifier = _generateCodeVerifier();
+      final pkcePair = _pkceService.generatePair();
 
       final authorizeResponse = await http.post(
-        Uri.parse('${ApiConfig.serverUrl}/kcc-id/authorize'),
+        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/authorize'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -116,8 +117,8 @@ class AdminAuthService {
           'identifier': email,
           'password': password,
           'client_id': ApiConfig.kccClientId,
-          'code_challenge': codeVerifier,
-          'code_challenge_method': 'plain',
+          'code_challenge': pkcePair.codeChallenge,
+          'code_challenge_method': pkcePair.method,
           'scope': 'openid profile email',
         }),
       ).timeout(
@@ -139,7 +140,7 @@ class AdminAuthService {
       }
 
       final tokenResponse = await http.post(
-        Uri.parse('${ApiConfig.serverUrl}/kcc-id/token'),
+        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/token'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -148,7 +149,7 @@ class AdminAuthService {
           'grant_type': 'authorization_code',
           'client_id': ApiConfig.kccClientId,
           'code': authCode,
-          'code_verifier': codeVerifier,
+          'code_verifier': pkcePair.codeVerifier,
         }),
       ).timeout(
         const Duration(seconds: 30),
@@ -240,12 +241,5 @@ class AdminAuthService {
     }
     
     await clearSession();
-  }
-
-  String _generateCodeVerifier() {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
-    final random = Random.secure();
-    final values = List<int>.generate(64, (_) => random.nextInt(chars.length));
-    return values.map((idx) => chars[idx]).join();
   }
 }
