@@ -473,11 +473,11 @@ class AdminApi {
       final response = await _client.get('/analytics/overview');
       final data = response['data'] as Map<String, dynamic>;
 
-      // Extract values from API response
-      final walletsData = data['wallets'] as Map<String, dynamic>;
-      final transactionsData = data['transactions'] as Map<String, dynamic>;
-      final paymentsData = data['payments'] as Map<String, dynamic>;
-      final systemData = data['system'] as Map<String, dynamic>;
+      // Safely extract values from API response (PHP json_encode an empty assoc array becomes a list [])
+      final walletsData = data['wallets'] is Map ? data['wallets'] as Map<String, dynamic> : <String, dynamic>{};
+      final transactionsData = data['transactions'] is Map ? data['transactions'] as Map<String, dynamic> : <String, dynamic>{};
+      final paymentsData = data['payments'] is Map ? data['payments'] as Map<String, dynamic> : <String, dynamic>{};
+      final systemData = data['system'] is Map ? data['system'] as Map<String, dynamic> : <String, dynamic>{};
 
       final totalSupply = (systemData['total_supply_kcoin'] as num?)?.toDouble() ?? 0.0;
       final totalTransactions = transactionsData['this_period'] as int? ?? 0;
