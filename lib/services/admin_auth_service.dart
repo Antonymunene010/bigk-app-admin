@@ -5,11 +5,12 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
-import 'pkce_service.dart';
 
 /// Admin authentication session
 class AdminSession {
   final String token;
+  final String? refreshToken;
+  final String? idToken;
   final String email;
   final String name;
   final String role;
@@ -17,6 +18,8 @@ class AdminSession {
 
   AdminSession({
     required this.token,
+    this.refreshToken,
+    this.idToken,
     required this.email,
     required this.name,
     required this.role,
@@ -33,6 +36,8 @@ class AdminSession {
 
   Map<String, dynamic> toJson() => {
     'token': token,
+    'refreshToken': refreshToken,
+    'idToken': idToken,
     'email': email,
     'name': name,
     'role': role,
@@ -41,6 +46,8 @@ class AdminSession {
 
   factory AdminSession.fromJson(Map<String, dynamic> json) => AdminSession(
     token: json['token'] as String,
+    refreshToken: json['refreshToken'] as String?,
+    idToken: json['idToken'] as String?,
     email: json['email'] as String,
     name: json['name'] as String,
     role: json['role'] as String,
@@ -48,15 +55,29 @@ class AdminSession {
   );
 }
 
-/// Service for admin authentication
+class KccIdTokens {
+  const KccIdTokens({
+    required this.accessToken,
+    this.refreshToken,
+    this.idToken,
+    required this.expiresAt,
+  });
+
+  final String accessToken;
+  final String? refreshToken;
+  final String? idToken;
+  final DateTime expiresAt;
+}
+
+/// Service for admin authentication.
 class AdminAuthService {
   static final AdminAuthService _instance = AdminAuthService._internal();
-  static const PkceService _pkceService = PkceService();
   factory AdminAuthService() => _instance;
   AdminAuthService._internal();
 
-  static const String _sessionKey = 'admin_session';
-  
+  static const _sessionKey = 'admin_session';
+  static const _defaultScope = 'openid profile email';
+
   AdminSession? _currentSession;
   
   /// Callback to be called when authentication fails (401 error)
@@ -78,25 +99,22 @@ class AdminAuthService {
 
   /// Load saved session from storage
   Future<AdminSession?> loadSession() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final sessionJson = prefs.getString(_sessionKey);
-      
-      if (sessionJson == null) return null;
-      
-      final session = AdminSession.fromJson(jsonDecode(sessionJson));
-      
-      if (session.isExpired) {
-        await clearSession();
-        return null;
-      }
-      
-      _currentSession = session;
-      return session;
-    } catch (e) {
-      debugPrint('[AdminAuth] Failed to load session: $e');
+    final prefs = await SharedPreferences.getInstance();
+    final rawSession = prefs.getString(_sessionKey);
+    if (rawSession == null || rawSession.isEmpty) {
+      _currentSession = null;
       return null;
     }
+
+    final decoded = jsonDecode(rawSession) as Map<String, dynamic>;
+    final session = AdminSession.fromJson(decoded);
+    if (session.isExpired) {
+      await clearSession();
+      return null;
+    }
+
+    _currentSession = session;
+    return session;
   }
 
   /// Login with email and password
@@ -105,75 +123,17 @@ class AdminAuthService {
     required String password,
   }) async {
     try {
-      final pkcePair = _pkceService.generatePair();
-
-      final authorizeResponse = await http.post(
-        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/authorize'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'identifier': email,
-          'password': password,
-          'client_id': ApiConfig.kccClientId,
-          'code_challenge': pkcePair.codeChallenge,
-          'code_challenge_method': pkcePair.method,
-          'scope': 'openid profile email',
-        }),
-      ).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Connection timed out. Please check your internet connection and try again.');
-        },
+      final tokenResult = await _loginWithKccId(
+        identifier: email,
+        password: password,
       );
 
-      if (authorizeResponse.statusCode < 200 || authorizeResponse.statusCode >= 300) {
-        final error = jsonDecode(authorizeResponse.body) as Map<String, dynamic>;
-        throw Exception(error['message'] ?? error['error_description'] ?? 'Login failed');
-      }
-
-      final authorizeData = jsonDecode(authorizeResponse.body) as Map<String, dynamic>;
-      final authCode = authorizeData['code'] as String?;
-      if (authCode == null || authCode.isEmpty) {
-        throw Exception('Missing authorization code');
-      }
-
-      final tokenResponse = await http.post(
-        Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/token'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'grant_type': 'authorization_code',
-          'client_id': ApiConfig.kccClientId,
-          'code': authCode,
-          'code_verifier': pkcePair.codeVerifier,
-        }),
-      ).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Connection timed out. Please check your internet connection and try again.');
-        },
-      );
-
-      if (tokenResponse.statusCode < 200 || tokenResponse.statusCode >= 300) {
-        final error = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
-        throw Exception(error['message'] ?? error['error_description'] ?? 'Login failed');
-      }
-
-      final tokenData = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
-      final accessToken = tokenData['access_token'] as String?;
-      if (accessToken == null || accessToken.isEmpty) {
-        throw Exception('Missing access token');
-      }
-
+      // Fetch admin profile from BigK backend
       final profileResponse = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/admin/profile'),
         headers: {
           'Accept': 'application/json',
-          'Authorization': 'Bearer $accessToken',
+          'Authorization': 'Bearer ${tokenResult.accessToken}',
         },
       ).timeout(const Duration(seconds: 30));
 
@@ -188,13 +148,14 @@ class AdminAuthService {
         throw Exception('Invalid admin profile response');
       }
 
-      final expiresIn = tokenData['expires_in'] as int? ?? 3600;
       final session = AdminSession(
-        token: accessToken,
+        token: tokenResult.accessToken,
+        refreshToken: tokenResult.refreshToken,
+        idToken: tokenResult.idToken,
         email: adminData['email'] as String? ?? email,
         name: adminData['name'] as String? ?? 'Admin User',
         role: adminData['role'] as String? ?? 'super_admin',
-        expiresAt: DateTime.now().add(Duration(seconds: expiresIn)),
+        expiresAt: tokenResult.expiresAt,
       );
 
       await _saveSession(session);
@@ -208,12 +169,6 @@ class AdminAuthService {
       debugPrint('[AdminAuth] Login error: $e');
       rethrow;
     }
-  }
-
-  /// Save session to storage
-  Future<void> _saveSession(AdminSession session) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_sessionKey, jsonEncode(session.toJson()));
   }
 
   /// Clear session (logout)
@@ -241,5 +196,62 @@ class AdminAuthService {
     }
     
     await clearSession();
+  }
+
+  Future<void> _saveSession(AdminSession session) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_sessionKey, jsonEncode(session.toJson()));
+  }
+
+  Future<KccIdTokens> _loginWithKccId({
+    required String identifier,
+    required String password,
+  }) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/login'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({
+        'identifier': identifier,
+        'password': password,
+        'client_id': ApiConfig.kccClientId,
+        'scope': _defaultScope,
+      }),
+    ).timeout(const Duration(seconds: 30));
+
+    final responseBody = response.body.isNotEmpty
+        ? jsonDecode(response.body) as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(
+        responseBody['message'] ??
+            responseBody['error_description'] ??
+            responseBody['error'] ??
+            'Login failed',
+      );
+    }
+
+    return _parseTokenResponse(responseBody);
+  }
+
+  KccIdTokens _parseTokenResponse(Map<String, dynamic> response) {
+    final accessToken = response['access_token'] as String?;
+    final refreshToken = response['refresh_token'] as String?;
+    final idToken = response['id_token'] as String?;
+    final expiresIn = response['expires_in'] as int?;
+
+    if (accessToken == null || accessToken.isEmpty) {
+      throw Exception('Invalid token response');
+    }
+
+    return KccIdTokens(
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      idToken: idToken,
+      expiresAt: DateTime.now().add(Duration(seconds: expiresIn ?? 3600)),
+    );
   }
 }

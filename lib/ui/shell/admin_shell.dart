@@ -5,7 +5,6 @@ import 'package:universal_html/html.dart' as html;
 
 import '../../data/mock_admin_data.dart';
 import '../../services/admin_api.dart';
-import '../../services/admin_auth_service.dart';
 import '../../services/localization_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/app_theme.dart';
@@ -30,7 +29,6 @@ class AdminShell extends StatefulWidget {
 
 class _AdminShellState extends State<AdminShell> {
   int _index = 0;
-  final AdminAuthService _authService = AdminAuthService();
 
   // Nudge notification polling
   Timer? _nudgeTimer;
