@@ -417,6 +417,22 @@ class _TopBar extends StatelessWidget {
   final ValueChanged<String> onSearch;
   final VoidCallback? onLogout;
 
+  IconData _themeIconForMode(ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.system => Icons.brightness_auto_outlined,
+      ThemeMode.light => Icons.dark_mode_outlined,
+      ThemeMode.dark => Icons.light_mode_outlined,
+    };
+  }
+
+  String _themeTooltipForMode(ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.system => 'Using device theme',
+      ThemeMode.light => 'Switch to dark mode',
+      ThemeMode.dark => 'Follow device theme',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -516,10 +532,10 @@ class _TopBar extends StatelessWidget {
             child: IconButton(
               onPressed: () => settings.toggleTheme(),
               icon: Icon(
-                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                _themeIconForMode(settings.themeMode),
                 color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
               ),
-              tooltip: isDark ? context.tr('light_mode') : context.tr('dark_mode'),
+              tooltip: _themeTooltipForMode(settings.themeMode),
             ),
           ),
           const SizedBox(width: 12),

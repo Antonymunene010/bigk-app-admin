@@ -62,6 +62,20 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final size = MediaQuery.of(context).size;
+    final isDark = theme.brightness == Brightness.dark;
+    final backgroundGradient = [
+      isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF8FAFC),
+      isDark ? const Color(0xFF16213E) : const Color(0xFFE2E8F0),
+      isDark ? const Color(0xFF0F3460) : const Color(0xFFCBD5E1),
+    ];
+    final cardColor = isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.88);
+    final primaryText = isDark ? Colors.white : const Color(0xFF1B1C1E);
+    final secondaryText = isDark ? Colors.white60 : const Color(0xFF6B7280);
+    final fieldFill = isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF8FAFC);
+    final fieldHint = isDark ? Colors.white30 : const Color(0xFF9CA3AF);
+    final fieldIcon = isDark ? Colors.white54 : const Color(0xFF6B7280);
+    final fieldBorder = isDark ? Colors.white.withOpacity(0.1) : const Color(0xFFE2E8F0);
+    final focusedBorder = isDark ? Colors.white.withOpacity(0.3) : const Color(0xFF4A9EF7);
 
     return Scaffold(
       body: Container(
@@ -69,11 +83,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              const Color(0xFF1A1A2E),
-              const Color(0xFF16213E),
-              const Color(0xFF0F3460),
-            ],
+            colors: backgroundGradient,
           ),
         ),
         child: Center(
@@ -111,7 +121,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     'BigK Admin',
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: primaryText,
                     ),
                   ),
                   
@@ -120,7 +130,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   Text(
                     context.tr('admin_console_access'),
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.white60,
+                      color: secondaryText,
                     ),
                   ),
                   
@@ -130,7 +140,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(32),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.05),
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Form(
@@ -142,7 +152,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           Text(
                             context.tr('email_label'),
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: secondaryText,
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
@@ -151,24 +161,24 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           TextFormField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: primaryText),
                             decoration: InputDecoration(
                               hintText: 'admin@kcoin.com',
-                              hintStyle: TextStyle(color: Colors.white30),
-                              prefixIcon: Icon(Icons.email_outlined, color: Colors.white54),
+                              hintStyle: TextStyle(color: fieldHint),
+                              prefixIcon: Icon(Icons.email_outlined, color: fieldIcon),
                               filled: true,
-                              fillColor: Colors.white.withOpacity(0.05),
+                              fillColor: fieldFill,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide.none,
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                                borderSide: BorderSide(color: fieldBorder),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: focusedBorder),
                               ),
                             ),
                             validator: (value) {
@@ -188,7 +198,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           Text(
                             context.tr('password_label'),
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: secondaryText,
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
@@ -197,31 +207,31 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: primaryText),
                             decoration: InputDecoration(
                               hintText: '••••••••',
-                              hintStyle: TextStyle(color: Colors.white30),
-                              prefixIcon: Icon(Icons.lock_outline, color: Colors.white54),
+                              hintStyle: TextStyle(color: fieldHint),
+                              prefixIcon: Icon(Icons.lock_outline, color: fieldIcon),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                                  color: Colors.white54,
+                                  color: fieldIcon,
                                 ),
                                 onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                               ),
                               filled: true,
-                              fillColor: Colors.white.withOpacity(0.05),
+                              fillColor: fieldFill,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide.none,
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                                borderSide: BorderSide(color: fieldBorder),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: focusedBorder),
                               ),
                             ),
                             validator: (value) {

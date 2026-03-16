@@ -84,7 +84,9 @@ class _KCCAdminAppState extends State<KCCAdminApp> {
     return MaterialApp(
       title: 'BigK Admin Console',
       debugShowCheckedModeBanner: false,
-      theme: AdminTheme.build(dark: _settings.isDarkMode),
+      theme: AdminTheme.build(dark: false),
+      darkTheme: AdminTheme.build(dark: true),
+      themeMode: _settings.themeMode,
       locale: _settings.locale,
       supportedLocales: const [
         Locale('en'),
@@ -110,6 +112,7 @@ class _LoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -117,8 +120,8 @@ class _LoadingScreen extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF1A1A2E),
-              const Color(0xFF16213E),
+              isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF8FAFC),
+              isDark ? const Color(0xFF16213E) : const Color(0xFFE2E8F0),
             ],
           ),
         ),
