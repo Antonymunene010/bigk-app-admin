@@ -30,8 +30,8 @@ The current login flow is:
 
 Important endpoints used by this app:
 
-- `POST /kcc-id/authorize`
-- `POST /kcc-id/token`
+- `POST /kcc-id/v1/authorize`
+- `POST /kcc-id/v1/token`
 - backend admin profile endpoint on `../backend`
 
 ## Setup
