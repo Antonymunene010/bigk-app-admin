@@ -208,7 +208,7 @@ class AdminAuthService {
     required String password,
   }) async {
     final response = await http.post(
-      Uri.parse('${ApiConfig.kccIdBaseUrl}/kcc-id/v1/login'),
+      Uri.parse('${ApiConfig.kccIdBaseUrl}/kccid/v1/login'),
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
