@@ -1133,6 +1133,8 @@ class _EditUserDialogState extends State<_EditUserDialog> {
             TextField(
               controller: _passwordController,
               obscureText: _obscurePassword,
+              // Opt out of autofill — this is an admin-reset field, not a login form
+              autofillHints: const [],
               decoration: InputDecoration(
                 labelText: 'New Password (leave empty to keep current)',
                 prefixIcon: const Icon(Icons.lock_outline),

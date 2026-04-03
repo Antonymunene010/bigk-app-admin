@@ -161,6 +161,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           TextFormField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
+                            // Opt out of browser autofill — admin console should never be pre-filled
+                            autofillHints: const [],
                             style: TextStyle(color: primaryText),
                             decoration: InputDecoration(
                               hintText: 'admin@kcoin.com',
@@ -207,6 +209,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
+                            // Opt out of browser autofill to prevent automatic credential insertion
+                            autofillHints: const [],
                             style: TextStyle(color: primaryText),
                             decoration: InputDecoration(
                               hintText: '••••••••',
