@@ -377,6 +377,7 @@ class _UsersScreenState extends State<UsersScreen> {
                   email: email,
                   displayName: nameController.text.trim().isEmpty ? null : nameController.text.trim(),
                 );
+                _loadUsers();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Invitation sent to $email'), backgroundColor: Colors.green),

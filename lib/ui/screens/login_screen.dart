@@ -165,7 +165,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                             autofillHints: const [],
                             style: TextStyle(color: primaryText),
                             decoration: InputDecoration(
-                              hintText: 'admin@kcoin.com',
+                              hintText: 'Email',
                               hintStyle: TextStyle(color: fieldHint),
                               prefixIcon: Icon(Icons.email_outlined, color: fieldIcon),
                               filled: true,
