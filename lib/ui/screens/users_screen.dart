@@ -195,9 +195,15 @@ class _UsersScreenState extends State<UsersScreen> {
 
     if (confirm != true) return;
 
-    // In production, call API for each user
     for (final id in _selectedIds) {
-      _updateUserState(id, 'Frozen');
+      try {
+        await AdminApi.instance.updateUser(id, {'state': 'frozen'});
+        _updateUserState(id, 'Frozen');
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to freeze some users.'), backgroundColor: Colors.red));
+        }
+      }
     }
     setState(() {
       _selectedIds.clear();
@@ -213,7 +219,14 @@ class _UsersScreenState extends State<UsersScreen> {
   Future<void> _bulkUnfreezeUsers() async {
     final count = _selectedIds.length;
     for (final id in _selectedIds) {
-      _updateUserState(id, 'Active');
+      try {
+        await AdminApi.instance.updateUser(id, {'state': 'active'});
+        _updateUserState(id, 'Active');
+      } catch (e) {
+         if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to unfreeze some users.'), backgroundColor: Colors.red));
+        }
+      }
     }
     setState(() {
       _selectedIds.clear();
@@ -755,10 +768,15 @@ class _UsersScreenState extends State<UsersScreen> {
                                       user: user,
                                       detail: _selectedDetail,
                                       loading: _detailLoading && _selectedDetail == null,
-                                      onToggleState: () {
+                                      onToggleState: () async {
                                         final isActive = user.state.toLowerCase() == 'active';
                                         final newState = isActive ? 'frozen' : 'active';
-                                        _updateUserState(user.id, newState);
+                                        try {
+                                          await AdminApi.instance.updateUser(user.id, {'state': newState});
+                                          if (mounted) _updateUserState(user.id, isActive ? 'Frozen' : 'Active');
+                                        } catch (e) {
+                                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update state: $e'), backgroundColor: Colors.red));
+                                        }
                                       },
                                       onEdit: () => _showEditUserDialog(user, _selectedDetail),
                                     )
