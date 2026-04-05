@@ -39,6 +39,7 @@ class _AdminShellState extends State<AdminShell> {
   OverlayEntry? _alertCenterOverlay;
   final GlobalKey _bellIconKey = GlobalKey();
   List<AlertEvent> _alerts = const [];
+  Future<Map<String, dynamic>>? _dashboardFuture;
 
   // Navigation items with localization keys
   static const _navItemsData = [
@@ -53,6 +54,7 @@ class _AdminShellState extends State<AdminShell> {
   @override
   void initState() {
     super.initState();
+    _dashboardFuture = AdminApi.instance.fetchDashboardAnalytics();
     _startNudgePolling();
   }
 
@@ -149,11 +151,8 @@ class _AdminShellState extends State<AdminShell> {
       return;
     }
 
-    if (mounted) {
-      setState(() {
-        _seenNudgeCount = _alerts.where((a) => a.title == 'Submission Review Reminder').length;
-      });
-    }
+    // Update seen count without setState to avoid rebuilding pages
+    _seenNudgeCount = _alerts.where((a) => a.title == 'Submission Review Reminder').length;
 
     // Get position of bell icon
     final RenderBox? renderBox = _bellIconKey.currentContext?.findRenderObject() as RenderBox?;
@@ -435,7 +434,7 @@ class _AdminShellState extends State<AdminShell> {
     switch (index) {
       case 0:
         return FutureBuilder<Map<String, dynamic>>(
-          future: AdminApi.instance.fetchDashboardAnalytics(),
+          future: _dashboardFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
@@ -450,7 +449,9 @@ class _AdminShellState extends State<AdminShell> {
                     Text('${context.tr('error_loading')}: ${snapshot.error}'),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: () => setState(() {}),
+                      onPressed: () => setState(() {
+                        _dashboardFuture = AdminApi.instance.fetchDashboardAnalytics();
+                      }),
                       child: Text(context.tr('retry')),
                     ),
                   ],
