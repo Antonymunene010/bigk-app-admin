@@ -36,6 +36,8 @@ class _AdminShellState extends State<AdminShell> {
   int _lastAlertCount = -1; // -1 means not yet loaded
   int _seenNudgeCount = 0;
   OverlayEntry? _notificationOverlay;
+  OverlayEntry? _alertCenterOverlay;
+  final GlobalKey _bellIconKey = GlobalKey();
   List<AlertEvent> _alerts = const [];
 
   // Navigation items with localization keys
@@ -58,6 +60,7 @@ class _AdminShellState extends State<AdminShell> {
   void dispose() {
     _nudgeTimer?.cancel();
     _dismissNotification();
+    _dismissAlertCenter();
     super.dispose();
   }
 
@@ -128,95 +131,64 @@ class _AdminShellState extends State<AdminShell> {
     _notificationOverlay = null;
   }
 
+  void _dismissAlertCenter() {
+    _alertCenterOverlay?.remove();
+    _alertCenterOverlay = null;
+  }
+
   int get _unreadNudgeCount {
     final nudgeCount = _alerts.where((a) => a.title == 'Submission Review Reminder').length;
     final unread = nudgeCount - _seenNudgeCount;
     return unread > 0 ? unread : 0;
   }
 
-  Future<void> _openAlertCenter() async {
+  void _openAlertCenter() {
+    // Toggle: if already open, close it
+    if (_alertCenterOverlay != null) {
+      _dismissAlertCenter();
+      return;
+    }
+
     if (mounted) {
       setState(() {
         _seenNudgeCount = _alerts.where((a) => a.title == 'Submission Review Reminder').length;
       });
     }
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        final theme = Theme.of(dialogContext);
-        final isDark = theme.brightness == Brightness.dark;
-        return AlertDialog(
-          title: const Text('Notifications'),
-          content: SizedBox(
-            width: 420,
-            child: _alerts.isEmpty
-                ? const Text('No alerts yet.')
-                : ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: _alerts.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final alert = _alerts[index];
-                      final isSubmissionReminder = alert.title == 'Submission Review Reminder';
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: isSubmissionReminder
-                              ? Colors.amber.withValues(alpha: 0.16)
-                              : Colors.blue.withValues(alpha: 0.12),
-                          child: Icon(
-                            isSubmissionReminder ? Icons.notifications_active : Icons.info_outline,
-                            size: 18,
-                            color: isSubmissionReminder ? Colors.amber : Colors.blue,
-                          ),
-                        ),
-                        title: Text(
-                          alert.title,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : AdminColors.lightTextPrimary,
-                          ),
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(alert.message),
-                              const SizedBox(height: 4),
-                              Text(
-                                DateFormat('MMM d, y • HH:mm').format(alert.timestamp),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          actions: [
-            if (_alerts.any((a) => a.title == 'Submission Review Reminder'))
-              TextButton(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  setState(() => _index = 3);
-                },
-                child: const Text('View rewards'),
-              ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Close'),
-            ),
-          ],
-        );
-      },
+    // Get position of bell icon
+    final RenderBox? renderBox = _bellIconKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox == null) return;
+    
+    final position = renderBox.localToGlobal(Offset.zero);
+    final size = renderBox.size;
+
+    final overlay = Overlay.of(context);
+    _alertCenterOverlay = OverlayEntry(
+      builder: (context) => _NotificationDropdown(
+        alerts: _alerts,
+        anchorPosition: position,
+        anchorSize: size,
+        onDismiss: _dismissAlertCenter,
+        onClearAlert: (alert) {
+          setState(() {
+            _alerts = _alerts.where((a) => a != alert).toList();
+          });
+          // Rebuild overlay
+          _alertCenterOverlay?.markNeedsBuild();
+        },
+        onClearAll: () {
+          setState(() {
+            _alerts = [];
+          });
+          _dismissAlertCenter();
+        },
+        onViewRewards: () {
+          _dismissAlertCenter();
+          setState(() => _index = 3);
+        },
+      ),
     );
+    overlay.insert(_alertCenterOverlay!);
   }
 
   List<_NavItem> _getDestinations(BuildContext context) {
@@ -347,6 +319,7 @@ class _AdminShellState extends State<AdminShell> {
                       onLogout: widget.onLogout,
                       notificationCount: _unreadNudgeCount,
                       onOpenNotifications: _openAlertCenter,
+                      bellIconKey: _bellIconKey,
                     ),
                     Expanded(child: _buildPage(_index)),
                   ],
@@ -522,12 +495,14 @@ class _TopBar extends StatelessWidget {
     required this.onSearch,
     required this.onOpenNotifications,
     required this.notificationCount,
+    required this.bellIconKey,
     this.onLogout,
   });
 
   final ValueChanged<String> onSearch;
   final VoidCallback onOpenNotifications;
   final int notificationCount;
+  final GlobalKey bellIconKey;
   final VoidCallback? onLogout;
 
   IconData _themeIconForMode(ThemeMode mode) {
@@ -653,6 +628,7 @@ class _TopBar extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Container(
+            key: bellIconKey,
             decoration: BoxDecoration(
               color: isDark 
                   ? Colors.white.withValues(alpha: 0.05)
@@ -909,6 +885,280 @@ class _NudgeNotificationToastState extends State<_NudgeNotificationToast>
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating notification dropdown that appears below the bell icon
+class _NotificationDropdown extends StatelessWidget {
+  const _NotificationDropdown({
+    required this.alerts,
+    required this.anchorPosition,
+    required this.anchorSize,
+    required this.onDismiss,
+    required this.onClearAlert,
+    required this.onClearAll,
+    required this.onViewRewards,
+  });
+
+  final List<AlertEvent> alerts;
+  final Offset anchorPosition;
+  final Size anchorSize;
+  final VoidCallback onDismiss;
+  final void Function(AlertEvent) onClearAlert;
+  final VoidCallback onClearAll;
+  final VoidCallback onViewRewards;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const dropdownWidth = 380.0;
+    const maxHeight = 420.0;
+
+    // Position dropdown below and to the left of the bell icon
+    final left = anchorPosition.dx + anchorSize.width - dropdownWidth;
+    final top = anchorPosition.dy + anchorSize.height + 8;
+
+    return Stack(
+      children: [
+        // Tap outside to dismiss
+        Positioned.fill(
+          child: GestureDetector(
+            onTap: onDismiss,
+            behavior: HitTestBehavior.opaque,
+            child: Container(color: Colors.transparent),
+          ),
+        ),
+        // Dropdown card
+        Positioned(
+          left: left.clamp(16.0, MediaQuery.of(context).size.width - dropdownWidth - 16),
+          top: top,
+          child: Material(
+            elevation: 8,
+            borderRadius: BorderRadius.circular(16),
+            color: isDark ? const Color(0xFF1E2A3A) : Colors.white,
+            child: Container(
+              width: dropdownWidth,
+              constraints: const BoxConstraints(maxHeight: maxHeight),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade200,
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Header
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 8, 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.notifications_outlined,
+                          size: 20,
+                          color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Notifications',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (alerts.isNotEmpty)
+                          TextButton(
+                            onPressed: onClearAll,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.red.shade400,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                            child: const Text('Clear all', style: TextStyle(fontSize: 12)),
+                          ),
+                        IconButton(
+                          onPressed: onDismiss,
+                          icon: Icon(
+                            Icons.close,
+                            size: 18,
+                            color: isDark ? Colors.white54 : Colors.grey,
+                          ),
+                          splashRadius: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Divider(height: 1, color: isDark ? Colors.white12 : Colors.grey.shade200),
+                  // Content
+                  if (alerts.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.notifications_off_outlined,
+                            size: 48,
+                            color: isDark ? Colors.white24 : Colors.grey.shade300,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No notifications',
+                            style: TextStyle(
+                              color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: alerts.length,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                          color: isDark ? Colors.white10 : Colors.grey.shade100,
+                        ),
+                        itemBuilder: (context, index) {
+                          final alert = alerts[index];
+                          final isSubmissionReminder = alert.title == 'Submission Review Reminder';
+                          return _NotificationItem(
+                            alert: alert,
+                            isSubmissionReminder: isSubmissionReminder,
+                            isDark: isDark,
+                            onClear: () => onClearAlert(alert),
+                            onTap: isSubmissionReminder ? onViewRewards : null,
+                          );
+                        },
+                      ),
+                    ),
+                  // Footer with action button
+                  if (alerts.any((a) => a.title == 'Submission Review Reminder')) ...[
+                    Divider(height: 1, color: isDark ? Colors.white12 : Colors.grey.shade200),
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: onViewRewards,
+                          icon: const Icon(Icons.visibility, size: 18),
+                          label: const Text('View Pending Submissions'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AdminColors.primaryBlue,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Single notification item in the dropdown
+class _NotificationItem extends StatelessWidget {
+  const _NotificationItem({
+    required this.alert,
+    required this.isSubmissionReminder,
+    required this.isDark,
+    required this.onClear,
+    this.onTap,
+  });
+
+  final AlertEvent alert;
+  final bool isSubmissionReminder;
+  final bool isDark;
+  final VoidCallback onClear;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: isSubmissionReminder
+                    ? Colors.amber.withOpacity(0.15)
+                    : AdminColors.primaryBlue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                isSubmissionReminder ? Icons.rate_review : Icons.info_outline,
+                size: 18,
+                color: isSubmissionReminder ? Colors.amber : AdminColors.primaryBlue,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    alert.title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    alert.message,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    DateFormat('MMM d, y • HH:mm').format(alert.timestamp),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? Colors.white38 : Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: onClear,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.close,
+                  size: 16,
+                  color: isDark ? Colors.white38 : Colors.grey,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

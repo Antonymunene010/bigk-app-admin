@@ -817,17 +817,27 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     // Group email settings by template type, excluding PlenorHub templates
     final Map<String, List<Map<String, dynamic>>> groupedTemplates = {};
     
+    // Skip merchant-related templates entirely
+    bool isMerchantTemplate(String key) {
+      return key.contains('_merchant') || key.contains('_soft_merchant');
+    }
+    
     for (var setting in categorySettings) {
       final key = setting['key'] as String? ?? '';
 
       // Skip PlenorHub merchant/commerce templates
       if (isPlenorHub(key)) continue;
+      
+      // Skip merchant-specific templates (shouldn't be in BigK admin)
+      if (isMerchantTemplate(key)) continue;
 
       // Extract template name from key (e.g., 'email_invite_subject' -> 'email_invite')
       // Known field suffixes that should be stripped to get the template name
       const knownSuffixes = [
         '_button_text', '_salutation', '_outro',
-        '_subject', '_intro', '_body',
+        '_subject', '_intro', '_body', '_title', '_notice',
+        // Account deletion specific suffixes
+        '_soft_body', '_hard_body', '_soft_user_detail',
       ];
       String templateName = key;
       for (final suffix in knownSuffixes) {
