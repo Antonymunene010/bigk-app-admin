@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:universal_html/html.dart' as html;
 
 import '../../data/mock_admin_data.dart';
@@ -33,7 +34,9 @@ class _AdminShellState extends State<AdminShell> {
   // Nudge notification polling
   Timer? _nudgeTimer;
   int _lastAlertCount = -1; // -1 means not yet loaded
+  int _seenNudgeCount = 0;
   OverlayEntry? _notificationOverlay;
+  List<AlertEvent> _alerts = const [];
 
   // Navigation items with localization keys
   static const _navItemsData = [
@@ -73,10 +76,17 @@ class _AdminShellState extends State<AdminShell> {
       final alerts = await AdminApi.instance.fetchAlertEvents();
       // Filter for submission nudge alerts
       final nudgeAlerts = alerts.where((a) => a.title == 'Submission Review Reminder').toList();
+
+      if (mounted) {
+        setState(() {
+          _alerts = alerts;
+        });
+      }
       
       if (_lastAlertCount == -1) {
         // First load — just record the count, don't show notifications
         _lastAlertCount = nudgeAlerts.length;
+        _seenNudgeCount = nudgeAlerts.length;
         return;
       }
 
@@ -116,6 +126,97 @@ class _AdminShellState extends State<AdminShell> {
   void _dismissNotification() {
     _notificationOverlay?.remove();
     _notificationOverlay = null;
+  }
+
+  int get _unreadNudgeCount {
+    final nudgeCount = _alerts.where((a) => a.title == 'Submission Review Reminder').length;
+    final unread = nudgeCount - _seenNudgeCount;
+    return unread > 0 ? unread : 0;
+  }
+
+  Future<void> _openAlertCenter() async {
+    if (mounted) {
+      setState(() {
+        _seenNudgeCount = _alerts.where((a) => a.title == 'Submission Review Reminder').length;
+      });
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final isDark = theme.brightness == Brightness.dark;
+        return AlertDialog(
+          title: const Text('Notifications'),
+          content: SizedBox(
+            width: 420,
+            child: _alerts.isEmpty
+                ? const Text('No alerts yet.')
+                : ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _alerts.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final alert = _alerts[index];
+                      final isSubmissionReminder = alert.title == 'Submission Review Reminder';
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          radius: 18,
+                          backgroundColor: isSubmissionReminder
+                              ? Colors.amber.withValues(alpha: 0.16)
+                              : Colors.blue.withValues(alpha: 0.12),
+                          child: Icon(
+                            isSubmissionReminder ? Icons.notifications_active : Icons.info_outline,
+                            size: 18,
+                            color: isSubmissionReminder ? Colors.amber : Colors.blue,
+                          ),
+                        ),
+                        title: Text(
+                          alert.title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                          ),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(alert.message),
+                              const SizedBox(height: 4),
+                              Text(
+                                DateFormat('MMM d, y • HH:mm').format(alert.timestamp),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            if (_alerts.any((a) => a.title == 'Submission Review Reminder'))
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  setState(() => _index = 3);
+                },
+                child: const Text('View rewards'),
+              ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   List<_NavItem> _getDestinations(BuildContext context) {
@@ -241,7 +342,12 @@ class _AdminShellState extends State<AdminShell> {
               Expanded(
                 child: Column(
                   children: [
-                    _TopBar(onSearch: (value) {}, onLogout: widget.onLogout),
+                    _TopBar(
+                      onSearch: (value) {},
+                      onLogout: widget.onLogout,
+                      notificationCount: _unreadNudgeCount,
+                      onOpenNotifications: _openAlertCenter,
+                    ),
                     Expanded(child: _buildPage(_index)),
                   ],
                 ),
@@ -412,9 +518,16 @@ class _NavItem {
   final String label;
 }
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onSearch, this.onLogout});
+  const _TopBar({
+    required this.onSearch,
+    required this.onOpenNotifications,
+    required this.notificationCount,
+    this.onLogout,
+  });
 
   final ValueChanged<String> onSearch;
+  final VoidCallback onOpenNotifications;
+  final int notificationCount;
   final VoidCallback? onLogout;
 
   IconData _themeIconForMode(ThemeMode mode) {
@@ -536,6 +649,50 @@ class _TopBar extends StatelessWidget {
                 color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
               ),
               tooltip: _themeTooltipForMode(settings.themeMode),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: isDark 
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : AdminColors.lightBorder.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  onPressed: onOpenNotifications,
+                  icon: Icon(
+                    Icons.notifications_none,
+                    color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                  ),
+                  tooltip: 'Notifications',
+                ),
+                if (notificationCount > 0)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                      child: Text(
+                        notificationCount > 99 ? '99+' : '$notificationCount',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(width: 12),

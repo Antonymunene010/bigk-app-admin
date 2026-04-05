@@ -229,12 +229,12 @@ class RewardTaskSummary {
 
   String get taskTypeLabel {
     switch (taskType) {
-      case 'daily_checkin': return 'Daily Check-in';
+      case 'daily_checkin': return 'Daily Check In';
       case 'referral': return 'Referral';
       case 'first_purchase': return 'First Purchase';
       case 'first_transfer': return 'First Transfer';
       case 'mall_purchase_amount': return 'Mall Purchase';
-      default: return 'Manual';
+      default: return 'Manual Task';
     }
   }
 

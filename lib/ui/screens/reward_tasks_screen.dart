@@ -7,6 +7,40 @@ import '../../theme/app_theme.dart';
 import '../widgets/admin_buttons.dart';
 import 'task_submissions_screen.dart';
 
+String _taskTypeDisplayName(BuildContext context, String taskType) {
+  switch (taskType) {
+    case 'daily_checkin':
+      return context.tr('daily_checkin');
+    case 'referral':
+      return context.tr('referral');
+    case 'first_purchase':
+      return context.tr('first_purchase');
+    case 'first_transfer':
+      return context.tr('first_transfer');
+    case 'mall_purchase_amount':
+      return context.tr('mall_purchase_amount');
+    default:
+      return context.tr('manual_task');
+  }
+}
+
+String _taskTypeDefaultDescription(BuildContext context, String taskType) {
+  switch (taskType) {
+    case 'daily_checkin':
+      return context.tr('desc_daily_checkin');
+    case 'referral':
+      return context.tr('desc_referral');
+    case 'first_purchase':
+      return context.tr('desc_first_purchase');
+    case 'first_transfer':
+      return context.tr('desc_first_transfer');
+    case 'mall_purchase_amount':
+      return context.tr('desc_mall_purchase_amount');
+    default:
+      return '';
+  }
+}
+
 class RewardTasksScreen extends StatefulWidget {
   const RewardTasksScreen({super.key});
 
@@ -547,6 +581,7 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
   DateTime? _joinedBefore;
 
   List<(String, String, String, IconData)>? _taskTypes;
+  bool _didSeedDefaults = false;
 
   @override
   void initState() {
@@ -565,6 +600,41 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
       ('mall_purchase_amount', context.tr('mall_purchase_amount'), context.tr('desc_mall_purchase_amount'), Icons.storefront_outlined),
       ('manual', context.tr('manual_task'), context.tr('desc_manual'), Icons.task_alt),
     ];
+
+    if (!_didSeedDefaults) {
+      _applyTaskTypeDefaults(force: true);
+      _didSeedDefaults = true;
+    }
+  }
+
+  bool get _isManualTask => _taskType == 'manual';
+
+  void _applyTaskTypeDefaults({bool force = false}) {
+    if (_isManualTask) {
+      if (force) {
+        _titleController.clear();
+        _descriptionController.clear();
+      }
+      return;
+    }
+
+    final defaultTitle = _taskTypeDisplayName(context, _taskType);
+    final defaultDescription = _taskTypeDefaultDescription(context, _taskType);
+
+    if (force || _titleController.text.trim().isEmpty || !_isManualTask) {
+      _titleController.text = defaultTitle;
+    }
+
+    if (force || _descriptionController.text.trim().isEmpty || !_isManualTask) {
+      _descriptionController.text = defaultDescription;
+    }
+  }
+
+  void _handleTaskTypeChanged(String taskType) {
+    setState(() {
+      _taskType = taskType;
+      _applyTaskTypeDefaults(force: true);
+    });
   }
 
   @override
@@ -733,7 +803,7 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
                         children: _taskTypes!.map((type) {
                           final isSelected = _taskType == type.$1;
                           return InkWell(
-                            onTap: () => setState(() => _taskType = type.$1),
+                            onTap: () => _handleTaskTypeChanged(type.$1),
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
                               width: 170,
@@ -776,9 +846,10 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
                       // Title
                       TextFormField(
                         controller: _titleController,
+                        readOnly: !_isManualTask,
                         decoration: InputDecoration(
                           labelText: context.tr('task_title'),
-                          hintText: context.tr('title_hint'),
+                          hintText: _isManualTask ? context.tr('title_hint') : null,
                         ),
                         validator: (v) => v?.isEmpty == true ? context.tr('title_required') : null,
                       ),
@@ -787,9 +858,10 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
                       // Description
                       TextFormField(
                         controller: _descriptionController,
+                        readOnly: !_isManualTask,
                         decoration: InputDecoration(
-                          labelText: context.tr('brand_description'),
-                          hintText: context.tr('description_hint'),
+                          labelText: context.tr('task_description'),
+                          hintText: _isManualTask ? context.tr('description_hint') : null,
                         ),
                         maxLines: 2,
                       ),
@@ -1269,12 +1341,28 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
   DateTime? _endsAt;
   bool _loading = false;
   bool _hideAfterClaim = false;
+  bool _didInitialize = false;
 
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController(text: widget.task.title);
-    _descriptionController = TextEditingController(text: widget.task.description ?? '');
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didInitialize) {
+      return;
+    }
+
+    final defaultTitle = widget.task.isAutomatic
+        ? _taskTypeDisplayName(context, widget.task.taskType)
+        : widget.task.title;
+    final defaultDescription = widget.task.isAutomatic
+        ? _taskTypeDefaultDescription(context, widget.task.taskType)
+        : (widget.task.description ?? '');
+    _titleController = TextEditingController(text: defaultTitle);
+    _descriptionController = TextEditingController(text: defaultDescription);
     _rewardController = TextEditingController(text: widget.task.rewardAmount.toStringAsFixed(0));
     _maxClaimsController = TextEditingController(text: widget.task.maxClaimsPerUser.toString());
     _totalBudgetController = TextEditingController(text: widget.task.totalBudget?.toString() ?? '');
@@ -1285,6 +1373,7 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
     _startsAt = widget.task.startsAt;
     _endsAt = widget.task.endsAt;
     _hideAfterClaim = widget.task.hideAfterClaim;
+    _didInitialize = true;
   }
 
   @override
@@ -1409,9 +1498,10 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
                       // Title
                       TextFormField(
                         controller: _titleController,
+                        readOnly: widget.task.isAutomatic,
                         decoration: const InputDecoration(
                           labelText: 'Task Title *',
-                          hintText: 'e.g., Daily Check-in Reward',
+                          hintText: 'Enter task title',
                         ),
                         validator: (v) => v?.isEmpty == true ? 'Title is required' : null,
                       ),
@@ -1420,8 +1510,9 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
                       // Description
                       TextFormField(
                         controller: _descriptionController,
+                        readOnly: widget.task.isAutomatic,
                         decoration: const InputDecoration(
-                          labelText: 'Description',
+                          labelText: 'Task Description',
                           hintText: 'Explain what users need to do...',
                         ),
                         maxLines: 2,
