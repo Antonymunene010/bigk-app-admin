@@ -833,11 +833,13 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
 
       // Extract template name from key (e.g., 'email_invite_subject' -> 'email_invite')
       // Known field suffixes that should be stripped to get the template name
+      // Order matters: longer/more specific suffixes first!
       const knownSuffixes = [
+        // Account deletion specific suffixes (must come before _body)
+        '_soft_body', '_hard_body', '_soft_user_detail',
+        // General suffixes
         '_button_text', '_salutation', '_outro',
         '_subject', '_intro', '_body', '_title', '_notice',
-        // Account deletion specific suffixes
-        '_soft_body', '_hard_body', '_soft_user_detail',
       ];
       String templateName = key;
       for (final suffix in knownSuffixes) {
@@ -852,6 +854,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
         if (parts.length >= 3) {
           templateName = parts.sublist(0, parts.length - 1).join('_');
         }
+      }
+      
+      // Normalize template names with redundant prefixes
+      // e.g., 'email_email_footer' -> 'email_footer'
+      if (templateName.startsWith('email_email_')) {
+        templateName = 'email_${templateName.substring(12)}';
       }
       
       groupedTemplates.putIfAbsent(templateName, () => []);

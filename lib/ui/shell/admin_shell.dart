@@ -921,16 +921,19 @@ class _NotificationDropdown extends StatelessWidget {
     final left = anchorPosition.dx + anchorSize.width - dropdownWidth;
     final top = anchorPosition.dy + anchorSize.height + 8;
 
-    return Stack(
-      children: [
-        // Tap outside to dismiss
-        Positioned.fill(
-          child: GestureDetector(
-            onTap: onDismiss,
-            behavior: HitTestBehavior.opaque,
-            child: Container(color: Colors.transparent),
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
+        children: [
+          // Tap outside to dismiss - absorbs all pointer events
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: onDismiss,
+              onPanDown: (_) {}, // Absorb pan events
+              behavior: HitTestBehavior.opaque,
+              child: const ColoredBox(color: Colors.transparent),
+            ),
           ),
-        ),
         // Dropdown card
         Positioned(
           left: left.clamp(16.0, MediaQuery.of(context).size.width - dropdownWidth - 16),
@@ -1067,7 +1070,8 @@ class _NotificationDropdown extends StatelessWidget {
             ),
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 }
