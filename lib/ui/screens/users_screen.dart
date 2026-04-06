@@ -413,56 +413,125 @@ class _UsersScreenState extends State<UsersScreen> {
   }
 
   Future<void> _deleteUser(AdminUserSummary user) async {
-    final confirm = await showDialog<bool>(
+    final reasonController = TextEditingController();
+    bool hardDelete = false;
+
+    final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete User Account'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Are you sure you want to delete the account for ${user.name}?'),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.warning_amber, color: Colors.orange),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'This will freeze the account and revoke all access. Transaction history will be preserved.',
-                      style: TextStyle(fontSize: 13),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Delete User Account'),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Choose how you want to remove the account for ${user.name}.'),
+                const SizedBox(height: 16),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment<bool>(
+                      value: false,
+                      icon: Icon(Icons.lock_outline),
+                      label: Text('Soft delete'),
                     ),
+                    ButtonSegment<bool>(
+                      value: true,
+                      icon: Icon(Icons.delete_forever),
+                      label: Text('Permanent delete'),
+                    ),
+                  ],
+                  selected: {hardDelete},
+                  onSelectionChanged: (selection) {
+                    setDialogState(() => hardDelete = selection.first);
+                  },
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  hardDelete
+                      ? 'Permanently remove the wallet and linked KCC ID identity while keeping anonymized transaction audit data.'
+                      : 'Deactivate the account, revoke access, and preserve records for audit purposes.',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: (hardDelete ? Colors.red : Colors.orange).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                ],
-              ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        hardDelete ? Icons.delete_forever : Icons.warning_amber,
+                        color: hardDelete ? Colors.red : Colors.orange,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          hardDelete
+                              ? 'This action is permanent. The user will lose access completely and the linked KCC ID account will be removed.'
+                              : 'The account will be professionally deactivated. Access is revoked immediately, while records required for audit and compliance are retained.',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: reasonController,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason (optional)',
+                    hintText: 'Add an internal reason for this action',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, {
+                'hardDelete': hardDelete,
+                'reason': reasonController.text,
+              }),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: Text(hardDelete ? 'Permanently Delete' : 'Deactivate Account'),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Delete Account'),
-          ),
-        ],
       ),
     );
 
-    if (confirm != true) return;
+    reasonController.dispose();
+
+    if (result == null) return;
+
+    final selectedHardDelete = result['hardDelete'] == true;
+    final reason = (result['reason'] as String?)?.trim();
 
     try {
-      await AdminApi.instance.deleteUserAccount(user.id);
+      await AdminApi.instance.deleteUserAccount(
+        user.id,
+        hardDelete: selectedHardDelete,
+        reason: reason,
+      );
       _loadUsers();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Account for ${user.name} deleted'), backgroundColor: Colors.green),
+          SnackBar(
+            content: Text(
+              selectedHardDelete
+                  ? 'Account for ${user.name} permanently deleted'
+                  : 'Account for ${user.name} deactivated successfully',
+            ),
+            backgroundColor: Colors.green,
+          ),
         );
       }
     } catch (e) {
@@ -644,7 +713,7 @@ class _UsersScreenState extends State<UsersScreen> {
                     )
                   : ListView.separated(
                       itemCount: users.length,
-                      separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? Colors.white10 : AdminColors.lightBorder),
+                      separatorBuilder: (_, _) => Divider(height: 1, color: isDark ? Colors.white10 : AdminColors.lightBorder),
                       itemBuilder: (context, index) {
                         final user = users[index];
                         final isActive = user.state.toLowerCase() == 'active';
@@ -771,11 +840,12 @@ class _UsersScreenState extends State<UsersScreen> {
                                       onToggleState: () async {
                                         final isActive = user.state.toLowerCase() == 'active';
                                         final newState = isActive ? 'frozen' : 'active';
+                                        final messenger = ScaffoldMessenger.of(context);
                                         try {
                                           await AdminApi.instance.updateUser(user.id, {'state': newState});
                                           if (mounted) _updateUserState(user.id, isActive ? 'Frozen' : 'Active');
                                         } catch (e) {
-                                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update state: $e'), backgroundColor: Colors.red));
+                                          if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed to update state: $e'), backgroundColor: Colors.red));
                                         }
                                       },
                                       onEdit: () => _showEditUserDialog(user, _selectedDetail),

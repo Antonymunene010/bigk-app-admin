@@ -75,10 +75,16 @@ class ApiClient {
     return _handleResponse(response);
   }
 
-  Future<void> delete(String path) async {
+  Future<void> delete(String path, {Map<String, dynamic>? body}) async {
     final uri = Uri.parse('$baseUrl$path');
     debugPrint('[Admin API] DELETE $uri');
-    final response = await _client.delete(uri, headers: _headers).timeout(_timeout);
+    final response = await _client
+        .delete(
+          uri,
+          headers: _headers,
+          body: body != null ? jsonEncode(body) : null,
+        )
+        .timeout(_timeout);
     _handleResponse(response);
   }
 

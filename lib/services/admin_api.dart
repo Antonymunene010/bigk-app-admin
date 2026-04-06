@@ -945,9 +945,16 @@ class AdminApi {
   // ============ Account Management (B10.9, B11) ============
 
   /// Delete a user account
-  Future<void> deleteUserAccount(String userId) async {
+  Future<void> deleteUserAccount(
+    String userId, {
+    bool hardDelete = false,
+    String? reason,
+  }) async {
     try {
-      await _client.delete('/admin/users/$userId');
+      await _client.delete('/admin/users/$userId', body: {
+        'hard_delete': hardDelete,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      });
     } catch (e) {
       debugPrint('[AdminApi] deleteUserAccount error: $e');
       await _handleError(e);
