@@ -543,6 +543,47 @@ class _UsersScreenState extends State<UsersScreen> {
     }
   }
 
+  Future<void> _cancelInvitation(AdminUserSummary user) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel Invitation'),
+        content: Text(
+          'Cancel the invitation for ${user.name} (${user.email ?? user.handle})?\n\nThis will remove the pending account and the invitation email will no longer work.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+            child: const Text('Cancel Invitation'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await AdminApi.instance.cancelUserInvitation(user.id);
+      _loadUsers();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Invitation for ${user.name} cancelled'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to cancel invitation: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
   Widget _buildBulkActionsBar(bool isDark) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -808,16 +849,24 @@ class _UsersScreenState extends State<UsersScreen> {
                                       child: Row(
                                         mainAxisAlignment: MainAxisAlignment.end,
                                         children: [
-                                          IconButton(
-                                            icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
-                                            onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
-                                            tooltip: 'Edit User',
-                                          ),
-                                          IconButton(
-                                            icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                                            onPressed: () => _deleteUser(user),
-                                            tooltip: 'Delete User',
-                                          ),
+                                          if (!isPending)
+                                            IconButton(
+                                              icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
+                                              onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
+                                              tooltip: 'Edit User',
+                                            ),
+                                          if (isPending)
+                                            IconButton(
+                                              icon: const Icon(Icons.cancel_outlined, size: 18, color: Colors.orange),
+                                              onPressed: () => _cancelInvitation(user),
+                                              tooltip: 'Cancel Invitation',
+                                            )
+                                          else
+                                            IconButton(
+                                              icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                              onPressed: () => _deleteUser(user),
+                                              tooltip: 'Delete User',
+                                            ),
                                           Icon(
                                             isSelected ? Icons.expand_less : Icons.expand_more,
                                             color: secondaryColor,

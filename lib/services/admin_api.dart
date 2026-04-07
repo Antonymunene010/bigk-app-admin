@@ -944,6 +944,17 @@ class AdminApi {
 
   // ============ Account Management (B10.9, B11) ============
 
+  /// Cancel a pending invitation by wallet/user ID
+  Future<void> cancelUserInvitation(String userId) async {
+    try {
+      await _client.delete('/admin/users/$userId/cancel-invitation');
+    } catch (e) {
+      debugPrint('[AdminApi] cancelUserInvitation error: $e');
+      await _handleError(e);
+      rethrow;
+    }
+  }
+
   /// Delete a user account
   Future<void> deleteUserAccount(
     String userId, {

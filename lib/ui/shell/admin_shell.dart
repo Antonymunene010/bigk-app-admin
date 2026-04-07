@@ -509,16 +509,16 @@ class _TopBar extends StatelessWidget {
   IconData _themeIconForMode(ThemeMode mode) {
     return switch (mode) {
       ThemeMode.system => Icons.brightness_auto_outlined,
-      ThemeMode.light => Icons.dark_mode_outlined,
-      ThemeMode.dark => Icons.light_mode_outlined,
+      ThemeMode.light => Icons.light_mode_outlined,
+      ThemeMode.dark => Icons.dark_mode_outlined,
     };
   }
 
-  String _themeTooltipForMode(ThemeMode mode) {
+  String _themeLabelForMode(ThemeMode mode) {
     return switch (mode) {
-      ThemeMode.system => 'Using device theme',
-      ThemeMode.light => 'Switch to dark mode',
-      ThemeMode.dark => 'Follow device theme',
+      ThemeMode.system => 'System',
+      ThemeMode.light => 'Light',
+      ThemeMode.dark => 'Dark',
     };
   }
 
@@ -610,7 +610,7 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          // Theme toggle
+          // Theme selector
           Container(
             decoration: BoxDecoration(
               color: isDark 
@@ -618,13 +618,35 @@ class _TopBar extends StatelessWidget {
                   : AdminColors.lightBorder.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: IconButton(
-              onPressed: () => settings.toggleTheme(),
-              icon: Icon(
-                _themeIconForMode(settings.themeMode),
-                color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+            child: PopupMenuButton<ThemeMode>(
+              tooltip: 'Theme',
+              onSelected: settings.setThemeMode,
+              itemBuilder: (context) => ThemeMode.values
+                  .map(
+                    (mode) => PopupMenuItem<ThemeMode>(
+                      value: mode,
+                      child: Row(
+                        children: [
+                          if (settings.themeMode == mode)
+                            const Icon(Icons.check, size: 18)
+                          else
+                            const SizedBox(width: 18),
+                          const SizedBox(width: 8),
+                          Icon(_themeIconForMode(mode), size: 18),
+                          const SizedBox(width: 8),
+                          Text(_themeLabelForMode(mode)),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  _themeIconForMode(settings.themeMode),
+                  color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                ),
               ),
-              tooltip: _themeTooltipForMode(settings.themeMode),
             ),
           ),
           const SizedBox(width: 12),
