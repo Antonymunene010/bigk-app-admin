@@ -18,6 +18,7 @@ import '../screens/task_analytics_screen.dart';
 import '../screens/transactions_screen.dart';
 import '../screens/users_screen.dart';
 import '../screens/app_settings_screen.dart';
+import '../screens/support_submissions_screen.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key, this.onLogout});
@@ -48,6 +49,7 @@ class _AdminShellState extends State<AdminShell> {
     (icon: Icons.swap_vert_outlined, key: 'ledger'),
     (icon: Icons.emoji_events_outlined, key: 'rewards'),
     (icon: Icons.account_balance_wallet_outlined, key: 'payments'),
+    (icon: Icons.forum_outlined, key: 'feedback'),
     (icon: Icons.settings_outlined, key: 'settings'),
   ];
 
@@ -475,6 +477,8 @@ class _AdminShellState extends State<AdminShell> {
       case 4:
         return const PaymentsScreen();
       case 5:
+        return const SupportSubmissionsScreen();
+      case 6:
         return const AppSettingsScreen();
       default:
         return const SizedBox.shrink();

@@ -784,6 +784,49 @@ class AdminApi {
     }
   }
 
+  Future<List<Map<String, dynamic>>> fetchSupportSubmissions({String? status, String? type}) async {
+    try {
+      final queryParams = <String, String>{};
+      if (status != null && status != 'all') queryParams['status'] = status;
+      if (type != null && type != 'all') queryParams['type'] = type;
+
+      final response = await _client.get('/admin/support-submissions', queryParams: queryParams);
+      final dataWrapper = response['data'];
+      List<dynamic> data;
+      if (dataWrapper is Map && dataWrapper.containsKey('data')) {
+        data = dataWrapper['data'] as List<dynamic>;
+      } else if (dataWrapper is List) {
+        data = dataWrapper;
+      } else {
+        data = [];
+      }
+      return data.map((item) => item as Map<String, dynamic>).toList();
+    } catch (e) {
+      debugPrint('[AdminApi] fetchSupportSubmissions error: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> getSupportSubmissionStats() async {
+    try {
+      final response = await _client.get('/admin/support-submissions/stats');
+      return response['data'] as Map<String, dynamic>;
+    } catch (e) {
+      debugPrint('[AdminApi] getSupportSubmissionStats error: $e');
+      return {'new': 0, 'reviewing': 0, 'resolved': 0, 'today': 0, 'total': 0};
+    }
+  }
+
+  Future<Map<String, dynamic>> updateSupportSubmissionStatus(int id, String status) async {
+    try {
+      final response = await _client.post('/admin/support-submissions/$id/status', body: {'status': status});
+      return response['data'] as Map<String, dynamic>;
+    } catch (e) {
+      debugPrint('[AdminApi] updateSupportSubmissionStatus error: $e');
+      rethrow;
+    }
+  }
+
   /// Approve a task submission
   Future<Map<String, dynamic>> approveTaskSubmission(int id, {String? notes}) async {
     try {
