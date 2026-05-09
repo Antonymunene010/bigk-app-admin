@@ -256,6 +256,18 @@ class AdminApi {
     return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
   }
 
+  Future<Map<String, dynamic>> previewCampaignAudience(int campaignId) async {
+    final response = await _client.get('/rewards/campaigns/$campaignId/audience-preview');
+    return Map<String, dynamic>.from(response['data'] as Map);
+  }
+
+  Future<Map<String, dynamic>> notifyCampaignAudience(int campaignId, List<String> channels) async {
+    final response = await _client.post('/rewards/campaigns/$campaignId/notify', body: {
+      'channels': channels,
+    });
+    return Map<String, dynamic>.from(response['data'] as Map);
+  }
+
   // Achievement Management
   Future<List<AchievementSummary>> fetchAchievements({String? category, String? status}) async {
     try {

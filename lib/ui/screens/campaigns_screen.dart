@@ -110,6 +110,69 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
     setState(() => _campaigns = _campaigns!.map((item) => item.id == updated.id ? updated : item).toList());
   }
 
+  Future<void> _previewAudience(CampaignSummary campaign) async {
+    final data = await AdminApi.instance.previewCampaignAudience(campaign.id);
+    if (!mounted) return;
+    final sample = (data['sample_wallets'] as List<dynamic>? ?? []);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Audience Preview'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${data['eligible_count'] ?? 0} eligible wallets'),
+              const SizedBox(height: 12),
+              ...sample.map((item) {
+                final wallet = Map<String, dynamic>.from(item as Map);
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(wallet['display_name']?.toString() ?? wallet['handle']?.toString() ?? 'Wallet #${wallet['id']}'),
+                  subtitle: Text(wallet['email']?.toString() ?? wallet['handle']?.toString() ?? ''),
+                );
+              }),
+            ],
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      ),
+    );
+  }
+
+  Future<void> _notifyAudience(CampaignSummary campaign) async {
+    var inbox = true;
+    var email = campaign.targeting['notification_channels'] is List
+        ? (campaign.targeting['notification_channels'] as List).contains('email')
+        : false;
+    final channels = await showDialog<List<String>>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Notify Campaign Audience'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CheckboxListTile(value: inbox, onChanged: (v) => setDialogState(() => inbox = v ?? true), title: const Text('Wallet inbox')),
+              CheckboxListTile(value: email, onChanged: (v) => setDialogState(() => email = v ?? false), title: const Text('Email')),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, [if (inbox) 'inbox', if (email) 'email']), child: const Text('Send')),
+          ],
+        ),
+      ),
+    );
+    if (channels == null || channels.isEmpty) return;
+    final result = await AdminApi.instance.notifyCampaignAudience(campaign.id, channels);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Notified audience: inbox ${result['inbox'] ?? 0}, email ${result['email'] ?? 0}')));
+  }
+
   Future<void> _deleteCampaign(CampaignSummary campaign) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -190,6 +253,8 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                                   ),
                                 ),
                                 Chip(label: Text(campaign.status), backgroundColor: color.withValues(alpha: 0.14), labelStyle: TextStyle(color: color)),
+                                IconButton(onPressed: () => _previewAudience(campaign), icon: const Icon(Icons.groups_outlined), tooltip: 'Preview audience'),
+                                IconButton(onPressed: () => _notifyAudience(campaign), icon: const Icon(Icons.mark_email_unread_outlined), tooltip: 'Notify audience'),
                                 IconButton(onPressed: () => _showCampaignDialog(campaign), icon: const Icon(Icons.edit_outlined)),
                                 IconButton(onPressed: () => _deleteCampaign(campaign), icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
                               ],
@@ -271,6 +336,21 @@ class _CampaignDialogState extends State<_CampaignDialog> {
   late final TextEditingController _descriptionController;
   late final TextEditingController _ctaLabelController;
   late final TextEditingController _ctaRouteController;
+  late final TextEditingController _walletIdsController;
+  late final TextEditingController _newUserDaysController;
+  late final TextEditingController _minMallPurchasesController;
+  late final TextEditingController _maxMallPurchasesController;
+  late final TextEditingController _mallPurchaseDaysController;
+  late final TextEditingController _minTransactionsController;
+  late final TextEditingController _maxTransactionsController;
+  late final TextEditingController _transactionDaysController;
+  late final TextEditingController _minAgeController;
+  late final TextEditingController _maxAgeController;
+  late final TextEditingController _minBalanceController;
+  late final TextEditingController _maxBalanceController;
+  String _audience = 'all';
+  bool _notifyInbox = true;
+  bool _notifyEmail = false;
   String _type = 'seasonal';
   String _status = 'draft';
   DateTime? _startsAt;
@@ -286,6 +366,22 @@ class _CampaignDialogState extends State<_CampaignDialog> {
     _descriptionController = TextEditingController(text: campaign?.description ?? '');
     _ctaLabelController = TextEditingController(text: campaign?.ctaLabel ?? 'Explore & Earn');
     _ctaRouteController = TextEditingController(text: campaign?.ctaRoute ?? '/rewards');
+    final targeting = campaign?.targeting ?? const <String, dynamic>{};
+    _audience = targeting['audience']?.toString() ?? 'all';
+    _notifyInbox = targeting['notification_channels'] is List ? (targeting['notification_channels'] as List).contains('inbox') : true;
+    _notifyEmail = targeting['notification_channels'] is List ? (targeting['notification_channels'] as List).contains('email') : false;
+    _walletIdsController = TextEditingController(text: (targeting['wallet_ids'] as List<dynamic>? ?? const []).join(','));
+    _newUserDaysController = TextEditingController(text: targeting['new_user_days']?.toString() ?? '30');
+    _minMallPurchasesController = TextEditingController(text: targeting['min_mall_purchases']?.toString() ?? '');
+    _maxMallPurchasesController = TextEditingController(text: targeting['max_mall_purchases']?.toString() ?? '');
+    _mallPurchaseDaysController = TextEditingController(text: targeting['mall_purchase_days']?.toString() ?? '');
+    _minTransactionsController = TextEditingController(text: targeting['min_transactions']?.toString() ?? '');
+    _maxTransactionsController = TextEditingController(text: targeting['max_transactions']?.toString() ?? '');
+    _transactionDaysController = TextEditingController(text: targeting['transaction_days']?.toString() ?? '');
+    _minAgeController = TextEditingController(text: targeting['min_age']?.toString() ?? '');
+    _maxAgeController = TextEditingController(text: targeting['max_age']?.toString() ?? '');
+    _minBalanceController = TextEditingController(text: targeting['min_balance']?.toString() ?? '');
+    _maxBalanceController = TextEditingController(text: targeting['max_balance']?.toString() ?? '');
     _type = campaign?.type ?? 'seasonal';
     _status = campaign?.status.toLowerCase() ?? 'draft';
     _startsAt = campaign?.startsAt;
@@ -299,6 +395,18 @@ class _CampaignDialogState extends State<_CampaignDialog> {
     _descriptionController.dispose();
     _ctaLabelController.dispose();
     _ctaRouteController.dispose();
+    _walletIdsController.dispose();
+    _newUserDaysController.dispose();
+    _minMallPurchasesController.dispose();
+    _maxMallPurchasesController.dispose();
+    _mallPurchaseDaysController.dispose();
+    _minTransactionsController.dispose();
+    _maxTransactionsController.dispose();
+    _transactionDaysController.dispose();
+    _minAgeController.dispose();
+    _maxAgeController.dispose();
+    _minBalanceController.dispose();
+    _maxBalanceController.dispose();
     super.dispose();
   }
 
@@ -319,6 +427,30 @@ class _CampaignDialogState extends State<_CampaignDialog> {
     });
   }
 
+  int? _parseInt(TextEditingController controller) => controller.text.trim().isEmpty ? null : int.tryParse(controller.text.trim());
+
+  double? _parseDouble(TextEditingController controller) => controller.text.trim().isEmpty ? null : double.tryParse(controller.text.trim());
+
+  Map<String, dynamic> _buildTargeting() {
+    final walletIds = _walletIdsController.text.split(',').map((value) => int.tryParse(value.trim())).whereType<int>().toList();
+    return {
+      'audience': _audience,
+      if (walletIds.isNotEmpty) 'wallet_ids': walletIds,
+      if (_audience == 'new_users') 'new_user_days': _parseInt(_newUserDaysController) ?? 30,
+      if (_parseInt(_minMallPurchasesController) != null) 'min_mall_purchases': _parseInt(_minMallPurchasesController),
+      if (_parseInt(_maxMallPurchasesController) != null) 'max_mall_purchases': _parseInt(_maxMallPurchasesController),
+      if (_parseInt(_mallPurchaseDaysController) != null) 'mall_purchase_days': _parseInt(_mallPurchaseDaysController),
+      if (_parseInt(_minTransactionsController) != null) 'min_transactions': _parseInt(_minTransactionsController),
+      if (_parseInt(_maxTransactionsController) != null) 'max_transactions': _parseInt(_maxTransactionsController),
+      if (_parseInt(_transactionDaysController) != null) 'transaction_days': _parseInt(_transactionDaysController),
+      if (_parseInt(_minAgeController) != null) 'min_age': _parseInt(_minAgeController),
+      if (_parseInt(_maxAgeController) != null) 'max_age': _parseInt(_maxAgeController),
+      if (_parseDouble(_minBalanceController) != null) 'min_balance': _parseDouble(_minBalanceController),
+      if (_parseDouble(_maxBalanceController) != null) 'max_balance': _parseDouble(_maxBalanceController),
+      'notification_channels': [if (_notifyInbox) 'inbox', if (_notifyEmail) 'email'],
+    };
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
@@ -334,6 +466,7 @@ class _CampaignDialogState extends State<_CampaignDialog> {
         'starts_at': _startsAt?.toIso8601String(),
         'ends_at': _endsAt?.toIso8601String(),
         'banner_gradient': const ['#2563EB', '#14B8A6'],
+        'targeting': _buildTargeting(),
       };
       final result = widget.campaign == null
           ? await AdminApi.instance.createCampaign(body)
@@ -425,6 +558,53 @@ class _CampaignDialogState extends State<_CampaignDialog> {
                           Expanded(child: OutlinedButton.icon(onPressed: () => _pickDate(false), icon: const Icon(Icons.event), label: Text(_endsAt == null ? 'End date' : DateFormat('MMM d, y').format(_endsAt!)))),
                         ],
                       ),
+                      const SizedBox(height: 18),
+                      Align(alignment: Alignment.centerLeft, child: Text('Audience targeting', style: Theme.of(context).textTheme.titleMedium)),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: _audience,
+                        decoration: const InputDecoration(labelText: 'Who to send/show to'),
+                        items: const [
+                          DropdownMenuItem(value: 'all', child: Text('All eligible users')),
+                          DropdownMenuItem(value: 'new_users', child: Text('New users')),
+                          DropdownMenuItem(value: 'specific_wallets', child: Text('Specific wallet IDs')),
+                        ],
+                        onChanged: (value) => setState(() => _audience = value ?? 'all'),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_audience == 'new_users') TextField(controller: _newUserDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New user window in days')),
+                      if (_audience == 'specific_wallets') TextField(controller: _walletIdsController, decoration: const InputDecoration(labelText: 'Wallet IDs, comma separated')),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Expanded(child: TextField(controller: _minMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min mall purchases'))),
+                        const SizedBox(width: 12),
+                        Expanded(child: TextField(controller: _maxMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max mall purchases'))),
+                      ]),
+                      const SizedBox(height: 12),
+                      TextField(controller: _mallPurchaseDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Mall purchase history days, optional')),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Expanded(child: TextField(controller: _minTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min transactions'))),
+                        const SizedBox(width: 12),
+                        Expanded(child: TextField(controller: _maxTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max transactions'))),
+                      ]),
+                      const SizedBox(height: 12),
+                      TextField(controller: _transactionDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Transaction history days, optional')),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Expanded(child: TextField(controller: _minAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min age'))),
+                        const SizedBox(width: 12),
+                        Expanded(child: TextField(controller: _maxAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max age'))),
+                      ]),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Expanded(child: TextField(controller: _minBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min wallet balance'))),
+                        const SizedBox(width: 12),
+                        Expanded(child: TextField(controller: _maxBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max wallet balance'))),
+                      ]),
+                      const SizedBox(height: 12),
+                      CheckboxListTile(value: _notifyInbox, onChanged: (value) => setState(() => _notifyInbox = value ?? true), title: const Text('Allow wallet inbox campaign notifications')),
+                      CheckboxListTile(value: _notifyEmail, onChanged: (value) => setState(() => _notifyEmail = value ?? false), title: const Text('Allow email campaign notifications')),
                     ],
                   ),
                 ),

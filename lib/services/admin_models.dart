@@ -814,6 +814,7 @@ class CampaignSummary {
     required this.bannerGradient,
     this.ctaLabel,
     this.ctaRoute,
+    this.targeting = const {},
     required this.tasksCount,
     this.tasks = const [],
   });
@@ -831,6 +832,7 @@ class CampaignSummary {
   final List<String> bannerGradient;
   final String? ctaLabel;
   final String? ctaRoute;
+  final Map<String, dynamic> targeting;
   final int tasksCount;
   final List<RewardTaskSummary> tasks;
 
@@ -856,6 +858,7 @@ class CampaignSummary {
           .toList(),
       ctaLabel: json['cta_label'] as String?,
       ctaRoute: json['cta_route'] as String?,
+      targeting: Map<String, dynamic>.from(json['targeting'] as Map? ?? const {}),
       tasksCount: json['tasks_count'] as int? ?? tasks.length,
       tasks: tasks,
     );
