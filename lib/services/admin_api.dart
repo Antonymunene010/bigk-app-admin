@@ -233,12 +233,12 @@ class AdminApi {
 
   Future<CampaignSummary> createCampaign(Map<String, dynamic> body) async {
     final response = await _client.post('/rewards/campaigns', body: body);
-    return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
+    return CampaignSummary.fromJson(Map<String, dynamic>.from(response['data'] as Map));
   }
 
   Future<CampaignSummary> updateCampaign(int campaignId, Map<String, dynamic> body) async {
     final response = await _client.put('/rewards/campaigns/$campaignId', body: body);
-    return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
+    return CampaignSummary.fromJson(Map<String, dynamic>.from(response['data'] as Map));
   }
 
   Future<void> deleteCampaign(int campaignId) async {
@@ -247,13 +247,13 @@ class AdminApi {
 
   Future<CampaignSummary> attachTaskToCampaign(int campaignId, int taskId) async {
     final response = await _client.post('/rewards/campaigns/$campaignId/tasks/$taskId', body: {});
-    return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
+    return CampaignSummary.fromJson(Map<String, dynamic>.from(response['data'] as Map));
   }
 
   Future<CampaignSummary> detachTaskFromCampaign(int campaignId, int taskId) async {
     await _client.delete('/rewards/campaigns/$campaignId/tasks/$taskId');
     final response = await _client.get('/rewards/campaigns/$campaignId');
-    return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
+    return CampaignSummary.fromJson(Map<String, dynamic>.from(response['data'] as Map));
   }
 
   Future<Map<String, dynamic>> previewCampaignAudience(int campaignId) async {
