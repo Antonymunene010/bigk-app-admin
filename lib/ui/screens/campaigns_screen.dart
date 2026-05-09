@@ -173,6 +173,19 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Notified audience: inbox ${result['inbox'] ?? 0}, email ${result['email'] ?? 0}')));
   }
 
+  Future<void> _changeCampaignStatus(CampaignSummary campaign, String status) async {
+    if (campaign.status.toLowerCase() == status) return;
+    try {
+      final updated = await AdminApi.instance.updateCampaign(campaign.id, {'status': status});
+      setState(() => _campaigns = _campaigns!.map((item) => item.id == updated.id ? updated : item).toList());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${updated.title} is now ${updated.status}')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update status: $e'), backgroundColor: Colors.red));
+    }
+  }
+
   Future<void> _deleteCampaign(CampaignSummary campaign) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -220,7 +233,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                 ? const Center(child: Text('No campaigns yet. Create a seasonal campaign to get started.'))
                 : ListView.separated(
                     itemCount: campaigns.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final campaign = campaigns[index];
                       final color = _statusColor(campaign.status);
@@ -252,7 +265,11 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                                     ],
                                   ),
                                 ),
-                                Chip(label: Text(campaign.status), backgroundColor: color.withValues(alpha: 0.14), labelStyle: TextStyle(color: color)),
+                                _StatusDropdown(
+                                  status: campaign.status,
+                                  color: color,
+                                  onChanged: (status) => _changeCampaignStatus(campaign, status),
+                                ),
                                 IconButton(onPressed: () => _previewAudience(campaign), icon: const Icon(Icons.groups_outlined), tooltip: 'Preview audience'),
                                 IconButton(onPressed: () => _notifyAudience(campaign), icon: const Icon(Icons.mark_email_unread_outlined), tooltip: 'Notify audience'),
                                 IconButton(onPressed: () => _showCampaignDialog(campaign), icon: const Icon(Icons.edit_outlined)),
@@ -316,6 +333,51 @@ class _InfoChip extends StatelessWidget {
       avatar: Icon(icon, size: 15),
       label: Text(label),
       visualDensity: VisualDensity.compact,
+    );
+  }
+}
+
+class _StatusDropdown extends StatelessWidget {
+  const _StatusDropdown({
+    required this.status,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final String status;
+  final Color color;
+  final ValueChanged<String> onChanged;
+
+  static const _statuses = ['draft', 'scheduled', 'live', 'paused', 'ended', 'archived'];
+
+  @override
+  Widget build(BuildContext context) {
+    final value = status.toLowerCase();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _statuses.contains(value) ? value : 'draft',
+          icon: Icon(Icons.keyboard_arrow_down, color: color, size: 18),
+          borderRadius: BorderRadius.circular(14),
+          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          dropdownColor: Theme.of(context).cardColor,
+          items: _statuses
+              .map((item) => DropdownMenuItem(
+                    value: item,
+                    child: Text(item[0].toUpperCase() + item.substring(1)),
+                  ))
+              .toList(),
+          onChanged: (value) {
+            if (value != null) onChanged(value);
+          },
+        ),
+      ),
     );
   }
 }
@@ -512,7 +574,7 @@ class _CampaignDialogState extends State<_CampaignDialog> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _type,
+                              initialValue: _type,
                               decoration: const InputDecoration(labelText: 'Type'),
                               items: const [
                                 DropdownMenuItem(value: 'seasonal', child: Text('Seasonal')),
@@ -527,7 +589,7 @@ class _CampaignDialogState extends State<_CampaignDialog> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _status,
+                              initialValue: _status,
                               decoration: const InputDecoration(labelText: 'Status'),
                               items: const [
                                 DropdownMenuItem(value: 'draft', child: Text('Draft')),
@@ -562,7 +624,7 @@ class _CampaignDialogState extends State<_CampaignDialog> {
                       Align(alignment: Alignment.centerLeft, child: Text('Audience targeting', style: Theme.of(context).textTheme.titleMedium)),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        value: _audience,
+                        initialValue: _audience,
                         decoration: const InputDecoration(labelText: 'Who to send/show to'),
                         items: const [
                           DropdownMenuItem(value: 'all', child: Text('All eligible users')),
