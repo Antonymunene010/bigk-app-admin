@@ -797,3 +797,72 @@ class UserActivityEntry {
     }
   }
 }
+
+
+class CampaignSummary {
+  const CampaignSummary({
+    required this.id,
+    required this.externalId,
+    required this.title,
+    this.subtitle,
+    this.description,
+    required this.type,
+    required this.status,
+    this.startsAt,
+    this.endsAt,
+    this.heroImageUrl,
+    required this.bannerGradient,
+    this.ctaLabel,
+    this.ctaRoute,
+    required this.tasksCount,
+    this.tasks = const [],
+  });
+
+  final int id;
+  final String externalId;
+  final String title;
+  final String? subtitle;
+  final String? description;
+  final String type;
+  final String status;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final String? heroImageUrl;
+  final List<String> bannerGradient;
+  final String? ctaLabel;
+  final String? ctaRoute;
+  final int tasksCount;
+  final List<RewardTaskSummary> tasks;
+
+  factory CampaignSummary.fromJson(Map<String, dynamic> json) {
+    final tasks = (json['tasks'] as List<dynamic>? ?? [])
+        .whereType<Map>()
+        .map((item) => RewardTaskSummary.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
+
+    return CampaignSummary(
+      id: json['id'] as int? ?? 0,
+      externalId: json['external_id'] as String? ?? '',
+      title: json['title'] as String? ?? 'Untitled Campaign',
+      subtitle: json['subtitle'] as String?,
+      description: json['description'] as String?,
+      type: json['type'] as String? ?? 'seasonal',
+      status: _capitalizeFirst(json['status'] as String? ?? 'draft'),
+      startsAt: json['starts_at'] != null ? DateTime.tryParse(json['starts_at']) : null,
+      endsAt: json['ends_at'] != null ? DateTime.tryParse(json['ends_at']) : null,
+      heroImageUrl: json['hero_image_url'] as String?,
+      bannerGradient: (json['banner_gradient'] as List<dynamic>? ?? ['#2563EB', '#14B8A6'])
+          .map((value) => value.toString())
+          .toList(),
+      ctaLabel: json['cta_label'] as String?,
+      ctaRoute: json['cta_route'] as String?,
+      tasksCount: json['tasks_count'] as int? ?? tasks.length,
+      tasks: tasks,
+    );
+  }
+
+  static String _capitalizeFirst(String text) {
+    if (text.isEmpty) return text;
+    return text[0].toUpperCase() + text.substring(1);
+  }
+}

@@ -13,6 +13,7 @@ import '../screens/dashboard_screen.dart';
 import '../screens/payments_screen.dart';
 
 import '../screens/reward_tasks_screen.dart';
+import '../screens/campaigns_screen.dart';
 import '../screens/achievements_screen.dart';
 import '../screens/task_analytics_screen.dart';
 import '../screens/transactions_screen.dart';
@@ -750,13 +751,14 @@ class _RewardsTabView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Column(
         children: [
           Container(
             color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
             child: TabBar(
               tabs: [
+                const Tab(text: 'Campaigns', icon: Icon(Icons.campaign_outlined)),
                 Tab(text: context.tr('tasks'), icon: const Icon(Icons.task_alt)),
                 Tab(text: context.tr('rewards'), icon: const Icon(Icons.emoji_events)),
                 Tab(text: context.tr('operational_analytics'), icon: const Icon(Icons.analytics)),
@@ -769,6 +771,7 @@ class _RewardsTabView extends StatelessWidget {
           const Expanded(
             child: TabBarView(
               children: [
+                CampaignsScreen(),
                 RewardTasksScreen(),
                 AchievementsScreen(),
                 TaskAnalyticsScreen(),

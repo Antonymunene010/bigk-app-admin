@@ -217,6 +217,45 @@ class AdminApi {
     }
   }
 
+
+  Future<List<CampaignSummary>> fetchCampaigns() async {
+    try {
+      final response = await _client.get('/rewards/campaigns');
+      final raw = response['data'];
+      final data = raw is Map && raw['data'] is List ? raw['data'] as List<dynamic> : raw as List<dynamic>;
+      return data.map((item) => CampaignSummary.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+    } catch (e) {
+      debugPrint('[AdminApi] fetchCampaigns error: $e');
+      await _handleError(e);
+      rethrow;
+    }
+  }
+
+  Future<CampaignSummary> createCampaign(Map<String, dynamic> body) async {
+    final response = await _client.post('/rewards/campaigns', body: body);
+    return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  Future<CampaignSummary> updateCampaign(int campaignId, Map<String, dynamic> body) async {
+    final response = await _client.put('/rewards/campaigns/$campaignId', body: body);
+    return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> deleteCampaign(int campaignId) async {
+    await _client.delete('/rewards/campaigns/$campaignId');
+  }
+
+  Future<CampaignSummary> attachTaskToCampaign(int campaignId, int taskId) async {
+    final response = await _client.post('/rewards/campaigns/$campaignId/tasks/$taskId', body: {});
+    return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  Future<CampaignSummary> detachTaskFromCampaign(int campaignId, int taskId) async {
+    await _client.delete('/rewards/campaigns/$campaignId/tasks/$taskId');
+    final response = await _client.get('/rewards/campaigns/$campaignId');
+    return CampaignSummary.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
   // Achievement Management
   Future<List<AchievementSummary>> fetchAchievements({String? category, String? status}) async {
     try {
