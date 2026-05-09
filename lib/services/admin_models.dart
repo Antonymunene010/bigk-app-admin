@@ -11,6 +11,11 @@ double parseDouble(dynamic value) {
   return 0.0;
 }
 
+Map<String, dynamic>? parseJsonMap(dynamic value) {
+  if (value is Map) return Map<String, dynamic>.from(value);
+  return null;
+}
+
 class AdminUserDetail {
   const AdminUserDetail({
     required this.id,
@@ -257,7 +262,7 @@ class RewardTaskSummary {
       pendingSubmissions: json['pending_submissions'] as int? ?? 0,
       startsAt: json['starts_at'] != null ? DateTime.tryParse(json['starts_at']) : null,
       endsAt: json['ends_at'] != null ? DateTime.tryParse(json['ends_at']) : null,
-      criteria: json['criteria'] as Map<String, dynamic>?,
+      criteria: parseJsonMap(json['criteria']),
       hideAfterClaim: json['hide_after_claim'] as bool? ?? false,
     );
   }
@@ -352,7 +357,7 @@ class AchievementSummary {
       isHidden: json['is_hidden'] as bool? ?? false,
       sortOrder: json['sort_order'] as int? ?? 0,
       completedCount: json['completed_count'] as int? ?? 0,
-      criteria: json['criteria'] as Map<String, dynamic>?,
+      criteria: parseJsonMap(json['criteria']),
     );
   }
 
@@ -543,11 +548,11 @@ class MallOrder {
   final String? productImageUrl;
 
   factory MallOrder.fromJson(Map<String, dynamic> json) {
-    final wallet = json['wallet'] as Map<String, dynamic>?;
-    final product = json['product'] as Map<String, dynamic>?;
+    final wallet = parseJsonMap(json['wallet']);
+    final product = parseJsonMap(json['product']);
     // transformOrder nests shipping/customer under these keys
-    final shipping = json['shipping'] as Map<String, dynamic>?;
-    final customer = json['customer'] as Map<String, dynamic>?;
+    final shipping = parseJsonMap(json['shipping']);
+    final customer = parseJsonMap(json['customer']);
     final items = json['items'] as List<dynamic>?;
 
     // Resolve item name from items array or product
@@ -555,7 +560,7 @@ class MallOrder {
     String? imageUrl = product?['image_url'] as String?;
     int quantity = json['quantity'] as int? ?? 1;
     if (items != null && items.isNotEmpty) {
-      final first = items[0] as Map<String, dynamic>;
+      final first = parseJsonMap(items[0]) ?? const {};
       itemName = first['name'] as String? ?? 'Unknown Product';
       quantity = first['qty'] as int? ?? 1;
       if (items.length > 1) itemName = '$itemName (+${items.length - 1} more)';
@@ -636,7 +641,7 @@ class PaymentIntentSummary {
   final String? userHandle;
 
   factory PaymentIntentSummary.fromJson(Map<String, dynamic> json) {
-    final user = json['user'] as Map<String, dynamic>?;
+    final user = parseJsonMap(json['user']);
     return PaymentIntentSummary(
       id: json['external_id'] as String? ?? json['id'].toString(),
       channel: _capitalizeFirst(json['channel'] as String? ?? 'unknown'),
@@ -858,7 +863,7 @@ class CampaignSummary {
           .toList(),
       ctaLabel: json['cta_label'] as String?,
       ctaRoute: json['cta_route'] as String?,
-      targeting: Map<String, dynamic>.from(json['targeting'] as Map? ?? const {}),
+      targeting: parseJsonMap(json['targeting']) ?? const {},
       tasksCount: json['tasks_count'] as int? ?? tasks.length,
       tasks: tasks,
     );
