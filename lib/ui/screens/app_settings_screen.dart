@@ -825,7 +825,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     for (var setting in categorySettings) {
       final key = setting['key'] as String? ?? '';
 
-      if (key == 'email_campaign_brand_color' || key == 'email_campaign_logo_url') continue;
+      if (key.startsWith('email_campaign_')) continue;
 
       // Skip PlenorHub merchant/commerce templates
       if (isPlenorHub(key)) continue;
@@ -1101,17 +1101,21 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
 
   /// Build a preview card showing how campaign emails will look
   Widget _buildCampaignPreviewCard(List categorySettings, bool isDark) {
-    String header = '';
-    String footer = '';
-
-    for (var setting in categorySettings) {
-      final key = setting['key'] as String? ?? '';
-      final value = setting['value'] as String? ?? '';
-      if (key == 'email_campaign_header') header = value;
-      if (key == 'email_campaign_footer') footer = value;
-    }
-
+    final campaignSettings = categorySettings
+        .whereType<Map>()
+        .map((setting) => Map<String, dynamic>.from(setting))
+        .where((setting) {
+          final key = setting['key'] as String? ?? '';
+          return key == 'email_campaign_header' || key == 'email_campaign_footer';
+        })
+        .toList();
+    final header = _controllers['email_campaign_header']?.text ?? '';
+    final footer = _controllers['email_campaign_footer']?.text ?? '';
     final color = AdminColors.primaryBlue;
+    final hasModifiedCampaignSetting = campaignSettings.any((setting) {
+      final key = setting['key'] as String? ?? '';
+      return _modifiedKeys.contains(key);
+    });
 
     return Container(
       width: double.infinity,
@@ -1129,19 +1133,72 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
         children: [
           Row(
             children: [
-              Icon(Icons.preview, size: 20, color: color),
+              Icon(Icons.campaign_outlined, size: 20, color: color),
               const SizedBox(width: 8),
-              Text(
-                'Campaign Email Preview',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
+              Expanded(
+                child: Text(
+                  'Campaign Email Template',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
                 ),
               ),
+              if (hasModifiedCampaignSetting)
+                ElevatedButton.icon(
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
+                          for (final setting in campaignSettings) {
+                            final key = setting['key'] as String? ?? '';
+                            if (_modifiedKeys.contains(key)) {
+                              await _saveSetting(key);
+                            }
+                          }
+                        },
+                  icon: const Icon(Icons.save, size: 16),
+                  label: const Text('Save'),
+                ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Text(
+            'Edit the reusable header and footer used by all campaign emails. Campaign subject, body, CTA, audience, and schedule are edited when creating or editing a campaign.',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? AdminColors.darkBackground : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade300),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Editable template fields',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final setting in campaignSettings) ...[
+                  _buildEmailFieldEditor(setting, isDark),
+                  const SizedBox(height: 4),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -1158,6 +1215,15 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  'Email preview',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Text(
                   'Subject: Unlock Summer Rewards Inside!',
                   style: TextStyle(
