@@ -908,6 +908,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
       icon = Icons.waving_hand_outlined;
     } else if (templateName.contains('verification')) {
       icon = Icons.verified_user_outlined;
+    } else if (templateName.contains('campaign')) {
+      icon = Icons.campaign_outlined;
     }
 
     return Card(
@@ -1100,17 +1102,15 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
   Widget _buildCampaignPreviewCard(List categorySettings, bool isDark) {
     String header = '';
     String footer = '';
-    String brandColor = '#2563EB';
 
     for (var setting in categorySettings) {
       final key = setting['key'] as String? ?? '';
       final value = setting['value'] as String? ?? '';
       if (key == 'email_campaign_header') header = value;
       if (key == 'email_campaign_footer') footer = value;
-      if (key == 'email_campaign_brand_color') brandColor = value;
     }
 
-    final color = _hexToColor(brandColor);
+    final color = AdminColors.primaryBlue;
 
     return Container(
       width: double.infinity,
@@ -1236,11 +1236,4 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     );
   }
 
-  Color _hexToColor(String hex) {
-    hex = hex.replaceAll('#', '');
-    if (hex.length == 6) {
-      return Color(int.parse('FF$hex', radix: 16));
-    }
-    return const Color(0xFF2563EB);
-  }
 }
