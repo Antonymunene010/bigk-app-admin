@@ -17,7 +17,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
   bool _isLoading = true;
   String? _error;
   Map<String, dynamic> _settings = {};
-  
+
   final Map<String, TextEditingController> _controllers = {};
   final Set<String> _modifiedKeys = {};
   bool _isSaving = false;
@@ -59,14 +59,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
 
     try {
       final settings = await AdminApi.instance.fetchAppSettings();
-      
+
       _controllers.clear();
       for (var category in settings.values) {
         if (category is List) {
           for (var rawSetting in category) {
             // Explicit type conversion for minified builds
-            final setting = rawSetting is Map 
-                ? Map<String, dynamic>.from(rawSetting) 
+            final setting = rawSetting is Map
+                ? Map<String, dynamic>.from(rawSetting)
                 : <String, dynamic>{};
             final key = setting['key']?.toString() ?? '';
             final value = setting['value']?.toString() ?? '';
@@ -95,9 +95,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
 
   Future<void> _saveSetting(String key) async {
     final value = _controllers[key]?.text ?? '';
-    
+
     setState(() => _isSaving = true);
-    
+
     try {
       await AdminApi.instance.updateAppSetting(key, value);
       _modifiedKeys.remove(key);
@@ -129,9 +129,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Scaffold(
-      backgroundColor: isDark ? AdminColors.darkBackground : AdminColors.lightBackground,
+      backgroundColor: isDark
+          ? AdminColors.darkBackground
+          : AdminColors.lightBackground,
       appBar: AppBar(
         title: Text(context.tr('app_settings')),
         backgroundColor: isDark ? AdminColors.cardSurface : Colors.white,
@@ -145,20 +147,22 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
           ],
           indicatorColor: AdminColors.primaryBlue,
           labelColor: AdminColors.primaryBlue,
-          unselectedLabelColor: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+          unselectedLabelColor: isDark
+              ? Colors.white54
+              : AdminColors.lightTextSecondary,
         ),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? _buildError(isDark)
-              : TabBarView(
-                  controller: _tabController,
-                  children: [
-                    for (final tab in _tabs)
-                      _buildCategoryTab(tab.$3, context.tr(tab.$1), isDark),
-                  ],
-                ),
+          ? _buildError(isDark)
+          : TabBarView(
+              controller: _tabController,
+              children: [
+                for (final tab in _tabs)
+                  _buildCategoryTab(tab.$3, context.tr(tab.$1), isDark),
+              ],
+            ),
     );
   }
 
@@ -194,10 +198,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     );
   }
 
-  Widget _buildCategoryTab(String categoryKey, String categoryName, bool isDark) {
+  Widget _buildCategoryTab(
+    String categoryKey,
+    String categoryName,
+    bool isDark,
+  ) {
     final rawCategorySettings = _settings[categoryKey];
     final List<Map<String, dynamic>> categorySettings = [];
-    
+
     // Convert each setting to Map<String, dynamic> explicitly
     if (rawCategorySettings is List) {
       for (final item in rawCategorySettings) {
@@ -206,12 +214,16 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
         }
       }
     }
-    
+
     if (categorySettings.isEmpty) {
       return Center(
         child: Text(
-          context.tr('no_settings_found').replaceAll('{category}', categoryName),
-          style: TextStyle(color: isDark ? Colors.white54 : AdminColors.lightTextSecondary),
+          context
+              .tr('no_settings_found')
+              .replaceAll('{category}', categoryName),
+          style: TextStyle(
+            color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+          ),
         ),
       );
     }
@@ -231,7 +243,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildInfoCard(_getCategoryDescription(categoryKey), _getCategoryIcon(categoryKey), isDark),
+          _buildInfoCard(
+            _getCategoryDescription(categoryKey),
+            _getCategoryIcon(categoryKey),
+            isDark,
+          ),
           const SizedBox(height: 24),
           for (var setting in categorySettings)
             _buildSettingEditor(setting, isDark),
@@ -288,7 +304,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
               child: Text(
                 description,
                 style: TextStyle(
-                  color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                  color: isDark
+                      ? Colors.white70
+                      : AdminColors.lightTextSecondary,
                 ),
               ),
             ),
@@ -320,7 +338,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
   }
 
   /// Build a specialized editor for message settings with highlight button
-  Widget _buildMessageEditor(String key, String label, bool isModified, bool isDark) {
+  Widget _buildMessageEditor(
+    String key,
+    String label,
+    bool isModified,
+    bool isDark,
+  ) {
     return Card(
       color: isDark ? AdminColors.cardSurface : Colors.white,
       margin: const EdgeInsets.only(bottom: 12),
@@ -334,13 +357,19 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
               children: [
                 Row(
                   children: [
-                    Icon(Icons.text_fields, color: AdminColors.primaryBlue, size: 20),
+                    Icon(
+                      Icons.text_fields,
+                      color: AdminColors.primaryBlue,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       label,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                        color: isDark
+                            ? Colors.white
+                            : AdminColors.lightTextPrimary,
                       ),
                     ),
                   ],
@@ -353,8 +382,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: isDark ? AdminColors.darkBackground : const Color(0xFFF0F2F5),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                color: isDark
+                    ? AdminColors.darkBackground
+                    : const Color(0xFFF0F2F5),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(8),
+                ),
                 border: Border.all(
                   color: isDark ? Colors.white12 : Colors.grey.shade300,
                 ),
@@ -367,7 +400,10 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                       onTap: () => _insertHighlight(key),
                       borderRadius: BorderRadius.circular(4),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.amber.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(4),
@@ -376,7 +412,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.format_color_text, size: 16, color: Colors.amber.shade700),
+                            Icon(
+                              Icons.format_color_text,
+                              size: 16,
+                              color: Colors.amber.shade700,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               'Highlight',
@@ -406,10 +446,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
               controller: _controllers[key],
               decoration: InputDecoration(
                 border: OutlineInputBorder(
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(8),
+                  ),
                 ),
                 filled: true,
-                fillColor: isDark ? AdminColors.darkBackground : const Color(0xFFF5F7FA),
+                fillColor: isDark
+                    ? AdminColors.darkBackground
+                    : const Color(0xFFF5F7FA),
                 hintText: 'Enter message text...',
               ),
               onChanged: (_) => setState(() => _modifiedKeys.add(key)),
@@ -427,7 +471,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
 
     final text = controller.text;
     final selection = controller.selection;
-    
+
     if (selection.isValid && selection.start != selection.end) {
       // Wrap selected text with highlight placeholders
       final selectedText = text.substring(selection.start, selection.end);
@@ -443,7 +487,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     } else {
       // Insert placeholder with example text
       final cursorPos = selection.isValid ? selection.start : text.length;
-      final newText = '${text.substring(0, cursorPos)}{{highlight}}text{{/highlight}}${text.substring(cursorPos)}';
+      final newText =
+          '${text.substring(0, cursorPos)}{{highlight}}text{{/highlight}}${text.substring(cursorPos)}';
       controller.text = newText;
       controller.selection = TextSelection(
         baseOffset: cursorPos + 13,
@@ -453,7 +498,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     setState(() => _modifiedKeys.add(key));
   }
 
-  Widget _buildLargeTextEditor(String key, String label, bool isModified, bool isDark) {
+  Widget _buildLargeTextEditor(
+    String key,
+    String label,
+    bool isModified,
+    bool isDark,
+  ) {
     return Card(
       color: isDark ? AdminColors.cardSurface : Colors.white,
       margin: const EdgeInsets.only(bottom: 16),
@@ -480,8 +530,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: isDark ? AdminColors.darkBackground : const Color(0xFFF0F2F5),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                color: isDark
+                    ? AdminColors.darkBackground
+                    : const Color(0xFFF0F2F5),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(8),
+                ),
                 border: Border.all(
                   color: isDark ? Colors.white12 : Colors.grey.shade300,
                 ),
@@ -501,7 +555,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                     isDark: isDark,
                   ),
                   const SizedBox(width: 8),
-                  Container(width: 1, height: 20, color: isDark ? Colors.white24 : Colors.grey.shade300),
+                  Container(
+                    width: 1,
+                    height: 20,
+                    color: isDark ? Colors.white24 : Colors.grey.shade300,
+                  ),
                   const SizedBox(width: 8),
                   _buildFormatButton(
                     icon: Icons.format_list_bulleted,
@@ -531,10 +589,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
               maxLines: key.contains('content') ? 12 : 4,
               decoration: InputDecoration(
                 border: OutlineInputBorder(
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(8),
+                  ),
                 ),
                 filled: true,
-                fillColor: isDark ? AdminColors.darkBackground : const Color(0xFFF5F7FA),
+                fillColor: isDark
+                    ? AdminColors.darkBackground
+                    : const Color(0xFFF5F7FA),
               ),
               onChanged: (_) => setState(() => _modifiedKeys.add(key)),
             ),
@@ -573,7 +635,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
 
     final text = controller.text;
     final selection = controller.selection;
-    
+
     if (selection.isValid && selection.start != selection.end) {
       // Wrap selected text
       final selectedText = text.substring(selection.start, selection.end);
@@ -584,12 +646,17 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
       );
       controller.text = newText;
       controller.selection = TextSelection.collapsed(
-        offset: selection.start + prefix.length + selectedText.length + suffix.length,
+        offset:
+            selection.start +
+            prefix.length +
+            selectedText.length +
+            suffix.length,
       );
     } else {
       // Insert placeholder
       final cursorPos = selection.isValid ? selection.start : text.length;
-      final newText = '${text.substring(0, cursorPos)}${prefix}text$suffix${text.substring(cursorPos)}';
+      final newText =
+          '${text.substring(0, cursorPos)}${prefix}text$suffix${text.substring(cursorPos)}';
       controller.text = newText;
       controller.selection = TextSelection(
         baseOffset: cursorPos + prefix.length,
@@ -604,15 +671,18 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     if (controller == null) return;
 
     final text = controller.text;
-    final cursorPos = controller.selection.isValid ? controller.selection.start : text.length;
-    
+    final cursorPos = controller.selection.isValid
+        ? controller.selection.start
+        : text.length;
+
     // Find start of current line
     int lineStart = cursorPos;
     while (lineStart > 0 && text[lineStart - 1] != '\n') {
       lineStart--;
     }
-    
-    final newText = '${text.substring(0, lineStart)}- ${text.substring(lineStart)}';
+
+    final newText =
+        '${text.substring(0, lineStart)}- ${text.substring(lineStart)}';
     controller.text = newText;
     controller.selection = TextSelection.collapsed(offset: lineStart + 2);
     setState(() => _modifiedKeys.add(key));
@@ -623,25 +693,33 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     if (controller == null) return;
 
     final text = controller.text;
-    final cursorPos = controller.selection.isValid ? controller.selection.start : text.length;
-    
+    final cursorPos = controller.selection.isValid
+        ? controller.selection.start
+        : text.length;
+
     // Find start of current line
     int lineStart = cursorPos;
     while (lineStart > 0 && text[lineStart - 1] != '\n') {
       lineStart--;
     }
-    
-    final newText = '${text.substring(0, lineStart)}1. ${text.substring(lineStart)}';
+
+    final newText =
+        '${text.substring(0, lineStart)}1. ${text.substring(lineStart)}';
     controller.text = newText;
     controller.selection = TextSelection.collapsed(offset: lineStart + 3);
     setState(() => _modifiedKeys.add(key));
   }
 
-
-  Widget _buildSmallEditor(String key, String label, String type, bool isModified, bool isDark) {
+  Widget _buildSmallEditor(
+    String key,
+    String label,
+    String type,
+    bool isModified,
+    bool isDark,
+  ) {
     IconData? icon;
     TextInputType inputType = TextInputType.text;
-    
+
     if (type == 'email') {
       icon = Icons.email;
       inputType = TextInputType.emailAddress;
@@ -670,7 +748,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                 keyboardType: inputType,
                 decoration: InputDecoration(
                   labelText: label,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
                 onChanged: (_) => setState(() => _modifiedKeys.add(key)),
               ),
@@ -685,7 +765,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     );
   }
 
-  Widget _buildBooleanEditor(String key, String label, bool isModified, bool isDark) {
+  Widget _buildBooleanEditor(
+    String key,
+    String label,
+    bool isModified,
+    bool isDark,
+  ) {
     final value = _controllers[key]?.text == 'true';
 
     return Card(
@@ -709,7 +794,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     return ElevatedButton.icon(
       onPressed: _isSaving ? null : () => _saveSetting(key),
       icon: _isSaving
-          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
           : const Icon(Icons.save, size: 16),
       label: Text(context.tr('save')),
       style: ElevatedButton.styleFrom(
@@ -763,7 +852,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
-                          color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                          color: isDark
+                              ? Colors.white
+                              : AdminColors.lightTextPrimary,
                         ),
                       ),
                       if (isModified) _buildSaveButton(key),
@@ -774,18 +865,27 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                     'Format: [{"question": "...", "answer": "..."}, ...]',
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+                      color: isDark
+                          ? Colors.white54
+                          : AdminColors.lightTextSecondary,
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _controllers[key],
                     maxLines: 20,
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                    ),
                     decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       filled: true,
-                      fillColor: isDark ? AdminColors.darkBackground : const Color(0xFFF5F7FA),
+                      fillColor: isDark
+                          ? AdminColors.darkBackground
+                          : const Color(0xFFF5F7FA),
                     ),
                     onChanged: (_) => setState(() => _modifiedKeys.add(key)),
                   ),
@@ -816,12 +916,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
 
     // Group email settings by template type, excluding PlenorHub templates
     final Map<String, List<Map<String, dynamic>>> groupedTemplates = {};
-    
+
     // Skip merchant-related templates entirely
     bool isMerchantTemplate(String key) {
       return key.contains('_merchant') || key.contains('_soft_merchant');
     }
-    
+
     for (var setting in categorySettings) {
       final key = setting['key'] as String? ?? '';
 
@@ -829,7 +929,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
 
       // Skip PlenorHub merchant/commerce templates
       if (isPlenorHub(key)) continue;
-      
+
       // Skip merchant-specific templates (shouldn't be in BigK admin)
       if (isMerchantTemplate(key)) continue;
 
@@ -857,13 +957,13 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
           templateName = parts.sublist(0, parts.length - 1).join('_');
         }
       }
-      
+
       // Normalize template names with redundant prefixes
       // e.g., 'email_email_footer' -> 'email_footer'
       if (templateName.startsWith('email_email_')) {
         templateName = 'email_${templateName.substring(12)}';
       }
-      
+
       groupedTemplates.putIfAbsent(templateName, () => []);
       groupedTemplates[templateName]!.add(setting);
     }
@@ -891,13 +991,19 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
   }
 
   /// Build a single email template card with subject and body fields
-  Widget _buildEmailTemplateCard(String templateName, List<Map<String, dynamic>> settings, bool isDark) {
+  Widget _buildEmailTemplateCard(
+    String templateName,
+    List<Map<String, dynamic>> settings,
+    bool isDark,
+  ) {
     // Create a friendly title from template name
     final title = templateName
         .split('_')
-        .map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '')
+        .map(
+          (w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '',
+        )
         .join(' ');
-    
+
     // Get icon based on template type
     IconData icon = Icons.email_outlined;
     if (templateName.contains('order')) {
@@ -969,10 +1075,10 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     final key = setting['key'] as String? ?? '';
     final label = setting['label'] as String? ?? key;
     final isModified = _modifiedKeys.contains(key);
-    
+
     // Determine if this is a subject field (single line) or body field (multi-line)
     final isSubject = key.contains('subject') || key.endsWith('_button_text');
-    
+
     // Determine icon based on field type
     IconData fieldIcon;
     if (key.contains('subject')) {
@@ -986,7 +1092,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     } else {
       fieldIcon = Icons.article_outlined;
     }
-    
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -1000,7 +1106,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                   Icon(
                     fieldIcon,
                     size: 16,
-                    color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+                    color: isDark
+                        ? Colors.white54
+                        : AdminColors.lightTextSecondary,
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -1008,7 +1116,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
                       fontSize: 13,
-                      color: isDark ? Colors.white70 : AdminColors.lightTextPrimary,
+                      color: isDark
+                          ? Colors.white70
+                          : AdminColors.lightTextPrimary,
                     ),
                   ),
                 ],
@@ -1022,8 +1132,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: isDark ? AdminColors.darkBackground : const Color(0xFFF0F2F5),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                color: isDark
+                    ? AdminColors.darkBackground
+                    : const Color(0xFFF0F2F5),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(8),
+                ),
                 border: Border.all(
                   color: isDark ? Colors.white12 : Colors.grey.shade300,
                 ),
@@ -1043,7 +1157,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                     isDark: isDark,
                   ),
                   const SizedBox(width: 8),
-                  Container(width: 1, height: 20, color: isDark ? Colors.white24 : Colors.grey.shade300),
+                  Container(
+                    width: 1,
+                    height: 20,
+                    color: isDark ? Colors.white24 : Colors.grey.shade300,
+                  ),
                   const SizedBox(width: 8),
                   _buildFormatButton(
                     icon: Icons.format_list_bulleted,
@@ -1077,7 +1195,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
             ),
             decoration: InputDecoration(
               border: OutlineInputBorder(
-                borderRadius: isSubject 
+                borderRadius: isSubject
                     ? BorderRadius.circular(8)
                     : const BorderRadius.vertical(bottom: Radius.circular(8)),
               ),
@@ -1086,8 +1204,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                 vertical: isSubject ? 12 : 16,
               ),
               filled: true,
-              fillColor: isDark ? AdminColors.darkBackground : const Color(0xFFF5F7FA),
-              hintText: isSubject ? 'Enter subject line' : 'Enter email body text',
+              fillColor: isDark
+                  ? AdminColors.darkBackground
+                  : const Color(0xFFF5F7FA),
+              hintText: isSubject
+                  ? 'Enter subject line'
+                  : 'Enter email body text',
               hintStyle: TextStyle(
                 color: isDark ? Colors.white24 : Colors.black26,
               ),
@@ -1106,7 +1228,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
         .map((setting) => Map<String, dynamic>.from(setting))
         .where((setting) {
           final key = setting['key'] as String? ?? '';
-          return key == 'email_campaign_header' || key == 'email_campaign_footer';
+          return key == 'email_campaign_header' ||
+              key == 'email_campaign_footer';
         })
         .toList();
     final header = _controllers['email_campaign_header']?.text ?? '';
@@ -1121,30 +1244,37 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade50,
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.05)
+            : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: color.withValues(alpha: 0.3),
-          width: 1,
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: false,
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: EdgeInsets.zero,
+          leading: Icon(Icons.campaign_outlined, size: 20, color: color),
+          title: Text(
+            'Campaign Email Template',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white : Colors.black87,
+            ),
+          ),
+          subtitle: Text(
+            '${campaignSettings.length} editable fields',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+            ),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.campaign_outlined, size: 20, color: color),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Campaign Email Template',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white : Colors.black87,
-                  ),
-                ),
-              ),
               if (hasModifiedCampaignSetting)
                 ElevatedButton.icon(
                   onPressed: _isSaving
@@ -1160,147 +1290,157 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
                   icon: const Icon(Icons.save, size: 16),
                   label: const Text('Save'),
                 ),
+              const Icon(Icons.expand_more),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Edit the reusable header and footer used by all campaign emails. Campaign subject, body, CTA, audience, and schedule are edited when creating or editing a campaign.',
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+          children: [
+            const SizedBox(height: 8),
+            Text(
+              'Edit the reusable header and footer used by all campaign emails. Campaign subject, body, CTA, audience, and schedule are edited when creating or editing a campaign.',
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? AdminColors.darkBackground : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade300),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Editable template fields',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : AdminColors.lightTextPrimary,
-                  ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? AdminColors.darkBackground : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? Colors.white12 : Colors.grey.shade300,
                 ),
-                const SizedBox(height: 12),
-                for (final setting in campaignSettings) ...[
-                  _buildEmailFieldEditor(setting, isDark),
-                  const SizedBox(height: 4),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.black.withValues(alpha: 0.3) : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Email preview',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : AdminColors.lightTextPrimary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Subject: Unlock Summer Rewards Inside!',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Divider(height: 1),
-                const SizedBox(height: 8),
-                if (header.isNotEmpty)
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    header,
+                    'Editable template fields',
                     style: TextStyle(
                       fontSize: 13,
-                      color: isDark ? Colors.white60 : Colors.black54,
+                      fontWeight: FontWeight.w700,
+                      color: isDark
+                          ? Colors.white
+                          : AdminColors.lightTextPrimary,
                     ),
                   ),
-                if (header.isNotEmpty) const SizedBox(height: 8),
-                Text(
-                  'Hi Alex,',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isDark ? Colors.white : Colors.black87,
+                  const SizedBox(height: 12),
+                  for (final setting in campaignSettings) ...[
+                    _buildEmailFieldEditor(setting, isDark),
+                    const SizedBox(height: 4),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.3)
+                    : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Shop on K-Mall for the first time and unlock exclusive bonus rewards!',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isDark ? Colors.white : Colors.black87,
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Email preview',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isDark
+                          ? Colors.white
+                          : AdminColors.lightTextPrimary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(8),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Subject: Unlock Summer Rewards Inside!',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white70 : Colors.black87,
+                    ),
                   ),
-                  child: const Center(
-                    child: Text(
-                      'Shop and Earn',
+                  const SizedBox(height: 8),
+                  const Divider(height: 1),
+                  const SizedBox(height: 8),
+                  if (header.isNotEmpty)
+                    Text(
+                      header,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: isDark ? Colors.white60 : Colors.black54,
+                      ),
+                    ),
+                  if (header.isNotEmpty) const SizedBox(height: 8),
+                  Text(
+                    'Hi Alex,',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Shop on K-Mall for the first time and unlock exclusive bonus rewards!',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'Shop and Earn',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (footer.isNotEmpty) const SizedBox(height: 8),
-                if (footer.isNotEmpty)
+                  if (footer.isNotEmpty) const SizedBox(height: 8),
+                  if (footer.isNotEmpty)
+                    Text(
+                      footer,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.white38 : Colors.black38,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
                   Text(
-                    footer,
+                    'Thanks for being part of BigK Wallet.',
                     style: TextStyle(
                       fontSize: 12,
                       color: isDark ? Colors.white38 : Colors.black38,
                     ),
                   ),
-                const SizedBox(height: 8),
-                Text(
-                  'Thanks for being part of BigK Wallet.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? Colors.white38 : Colors.black38,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-
 }
