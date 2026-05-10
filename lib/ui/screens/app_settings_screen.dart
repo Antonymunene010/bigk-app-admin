@@ -877,6 +877,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
             isDark,
           ),
           const SizedBox(height: 24),
+          // Campaign email preview card
+          _buildCampaignPreviewCard(categorySettings, isDark),
+          const SizedBox(height: 24),
           // Build a card for each email template group
           for (var entry in groupedTemplates.entries)
             _buildEmailTemplateCard(entry.key, entry.value, isDark),
@@ -1091,5 +1094,153 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
         ],
       ),
     );
+  }
+
+  /// Build a preview card showing how campaign emails will look
+  Widget _buildCampaignPreviewCard(List categorySettings, bool isDark) {
+    String header = '';
+    String footer = '';
+    String brandColor = '#2563EB';
+
+    for (var setting in categorySettings) {
+      final key = setting['key'] as String? ?? '';
+      final value = setting['value'] as String? ?? '';
+      if (key == 'email_campaign_header') header = value;
+      if (key == 'email_campaign_footer') footer = value;
+      if (key == 'email_campaign_brand_color') brandColor = value;
+    }
+
+    final color = _hexToColor(brandColor);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: color.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.preview, size: 20, color: color),
+              const SizedBox(width: 8),
+              Text(
+                'Campaign Email Preview',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.black.withValues(alpha: 0.3) : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Subject: Unlock Summer Rewards Inside!',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Divider(height: 1),
+                const SizedBox(height: 8),
+                if (header.isNotEmpty)
+                  Text(
+                    header,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                  ),
+                if (header.isNotEmpty) const SizedBox(height: 8),
+                Text(
+                  'Hi Alex,',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Shop on K-Mall for the first time and unlock exclusive bonus rewards!',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'Shop and Earn',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                if (footer.isNotEmpty) const SizedBox(height: 8),
+                if (footer.isNotEmpty)
+                  Text(
+                    footer,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? Colors.white38 : Colors.black38,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  'Thanks for being part of BigK Wallet.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white38 : Colors.black38,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _hexToColor(String hex) {
+    hex = hex.replaceAll('#', '');
+    if (hex.length == 6) {
+      return Color(int.parse('FF$hex', radix: 16));
+    }
+    return const Color(0xFF2563EB);
   }
 }

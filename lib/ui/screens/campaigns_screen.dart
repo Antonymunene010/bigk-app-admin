@@ -678,6 +678,8 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
   late final TextEditingController _titleController;
   late final TextEditingController _subtitleController;
   late final TextEditingController _descriptionController;
+  late final TextEditingController _emailSubjectController;
+  late final TextEditingController _emailBodyController;
   late final TextEditingController _ctaLabelController;
   late final TextEditingController _ctaRouteController;
   late final TextEditingController _newUserDaysController;
@@ -709,6 +711,8 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
     _titleController = TextEditingController(text: campaign?.title ?? '');
     _subtitleController = TextEditingController(text: campaign?.subtitle ?? '');
     _descriptionController = TextEditingController(text: campaign?.description ?? '');
+    _emailSubjectController = TextEditingController(text: campaign?.emailSubject ?? '');
+    _emailBodyController = TextEditingController(text: campaign?.emailBody ?? '');
     _ctaLabelController = TextEditingController(text: campaign?.ctaLabel ?? 'Explore & Earn');
     _ctaRouteController = TextEditingController(text: campaign?.ctaRoute ?? '/rewards');
     final targeting = campaign?.targeting ?? const <String, dynamic>{};
@@ -749,6 +753,8 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
     _titleController.dispose();
     _subtitleController.dispose();
     _descriptionController.dispose();
+    _emailSubjectController.dispose();
+    _emailBodyController.dispose();
     _ctaLabelController.dispose();
     _ctaRouteController.dispose();
     _newUserDaysController.dispose();
@@ -815,6 +821,8 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
         'title': _titleController.text.trim(),
         'subtitle': _subtitleController.text.trim().isEmpty ? null : _subtitleController.text.trim(),
         'description': _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
+        'email_subject': _emailSubjectController.text.trim().isEmpty ? null : _emailSubjectController.text.trim(),
+        'email_body': _emailBodyController.text.trim().isEmpty ? null : _emailBodyController.text.trim(),
         'type': _type,
         'status': _status,
         'cta_label': _ctaLabelController.text.trim().isEmpty ? null : _ctaLabelController.text.trim(),
@@ -842,11 +850,11 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          TextFormField(controller: _titleController, decoration: const InputDecoration(labelText: 'Title'), validator: (value) => value?.trim().isEmpty == true ? 'Required' : null),
+          TextFormField(controller: _titleController, decoration: const InputDecoration(labelText: 'Title', hintText: 'e.g., Summer Rewards Fiesta'), validator: (value) => value?.trim().isEmpty == true ? 'Required' : null),
           const SizedBox(height: 12),
-          TextField(controller: _subtitleController, decoration: const InputDecoration(labelText: 'Subtitle')),
+          TextField(controller: _subtitleController, decoration: const InputDecoration(labelText: 'Subtitle', hintText: 'e.g., Shop on K-Mall for the first time and unlock bonus rewards')),
           const SizedBox(height: 12),
-          TextField(controller: _descriptionController, decoration: const InputDecoration(labelText: 'Description'), maxLines: 3),
+          TextField(controller: _descriptionController, decoration: const InputDecoration(labelText: 'Description', hintText: 'e.g., Discover products from K-Mall merchants, complete your first purchase, and earn a limited-time BigK reward.'), maxLines: 3),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -885,9 +893,9 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: TextField(controller: _ctaLabelController, decoration: const InputDecoration(labelText: 'CTA Label'))),
+              Expanded(child: TextField(controller: _ctaLabelController, decoration: const InputDecoration(labelText: 'CTA Label', hintText: 'e.g., Shop and earn'))),
               const SizedBox(width: 12),
-              Expanded(child: TextField(controller: _ctaRouteController, decoration: const InputDecoration(labelText: 'CTA Route'))),
+              Expanded(child: TextField(controller: _ctaRouteController, decoration: const InputDecoration(labelText: 'CTA Route', hintText: 'e.g., /mall'))),
             ],
           ),
           const SizedBox(height: 16),
@@ -920,7 +928,7 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
             onChanged: (value) => setState(() => _audience = value ?? 'all'),
           ),
           const SizedBox(height: 16),
-          if (_audience == 'new_users') TextField(controller: _newUserDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New user window in days')),
+          if (_audience == 'new_users') TextField(controller: _newUserDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New user window in days', hintText: 'e.g., 30')),
           if (_audience == 'specific_wallets') ...[
             _UserPicker(
               selectedUsers: _selectedUsers,
@@ -933,31 +941,31 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
           Text('Criteria', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: TextField(controller: _minMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min mall purchases'))),
+            Expanded(child: TextField(controller: _minMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min mall purchases', hintText: 'e.g., 1'))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: _maxMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max mall purchases'))),
+            Expanded(child: TextField(controller: _maxMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max mall purchases', hintText: 'e.g., 5'))),
           ]),
           const SizedBox(height: 12),
-          TextField(controller: _mallPurchaseDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Mall purchase history days, optional')),
+          TextField(controller: _mallPurchaseDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Mall purchase history days, optional', hintText: 'e.g., 90')),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: TextField(controller: _minTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min transactions'))),
+            Expanded(child: TextField(controller: _minTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min transactions', hintText: 'e.g., 5'))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: _maxTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max transactions'))),
+            Expanded(child: TextField(controller: _maxTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max transactions', hintText: 'e.g., 100'))),
           ]),
           const SizedBox(height: 12),
-          TextField(controller: _transactionDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Transaction history days, optional')),
+          TextField(controller: _transactionDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Transaction history days, optional', hintText: 'e.g., 30')),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: TextField(controller: _minAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min age'))),
+            Expanded(child: TextField(controller: _minAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min age', hintText: 'e.g., 18'))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: _maxAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max age'))),
+            Expanded(child: TextField(controller: _maxAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max age', hintText: 'e.g., 65'))),
           ]),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: TextField(controller: _minBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min wallet balance'))),
+            Expanded(child: TextField(controller: _minBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min wallet balance', hintText: 'e.g., 100'))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: _maxBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max wallet balance'))),
+            Expanded(child: TextField(controller: _maxBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max wallet balance', hintText: 'e.g., 10000'))),
           ]),
         ],
       ),
@@ -974,6 +982,27 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
           const SizedBox(height: 12),
           CheckboxListTile(value: _notifyInbox, onChanged: (value) => setState(() => _notifyInbox = value ?? true), title: const Text('Wallet inbox')),
           CheckboxListTile(value: _notifyEmail, onChanged: (value) => setState(() => _notifyEmail = value ?? false), title: const Text('Email')),
+          const SizedBox(height: 24),
+          Text('Email content (optional)', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _emailSubjectController,
+            decoration: const InputDecoration(
+              labelText: 'Email subject',
+              hintText: 'e.g., Unlock Summer Rewards Inside!',
+              helperText: 'Leave empty to use the campaign title',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _emailBodyController,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Email body',
+              hintText: 'e.g., Shop on K-Mall for the first time and get exclusive cashback...',
+              helperText: 'Leave empty to use the campaign subtitle',
+            ),
+          ),
           const SizedBox(height: 16),
           Text('Users will receive campaign announcements through the selected channels once the campaign goes live.', style: TextStyle(color: Colors.grey.shade600)),
         ],

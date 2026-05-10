@@ -811,6 +811,8 @@ class CampaignSummary {
     required this.title,
     this.subtitle,
     this.description,
+    this.emailSubject,
+    this.emailBody,
     required this.type,
     required this.status,
     this.startsAt,
@@ -829,6 +831,8 @@ class CampaignSummary {
   final String title;
   final String? subtitle;
   final String? description;
+  final String? emailSubject;
+  final String? emailBody;
   final String type;
   final String status;
   final DateTime? startsAt;
@@ -853,6 +857,8 @@ class CampaignSummary {
       title: json['title'] as String? ?? 'Untitled Campaign',
       subtitle: json['subtitle'] as String?,
       description: json['description'] as String?,
+      emailSubject: json['email_subject'] as String?,
+      emailBody: json['email_body'] as String?,
       type: json['type'] as String? ?? 'seasonal',
       status: _capitalizeFirst(json['status'] as String? ?? 'draft'),
       startsAt: json['starts_at'] != null ? DateTime.tryParse(json['starts_at']) : null,
