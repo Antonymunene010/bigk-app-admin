@@ -825,6 +825,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     for (var setting in categorySettings) {
       final key = setting['key'] as String? ?? '';
 
+      if (key == 'email_campaign_brand_color' || key == 'email_campaign_logo_url') continue;
+
       // Skip PlenorHub merchant/commerce templates
       if (isPlenorHub(key)) continue;
       
@@ -966,7 +968,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
   Widget _buildEmailFieldEditor(Map<String, dynamic> setting, bool isDark) {
     final key = setting['key'] as String? ?? '';
     final label = setting['label'] as String? ?? key;
-    final type = setting['type'] as String? ?? 'text';
     final isModified = _modifiedKeys.contains(key);
     
     // Determine if this is a subject field (single line) or body field (multi-line)
