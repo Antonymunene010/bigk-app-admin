@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -16,6 +18,16 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
   List<CampaignSummary>? _campaigns;
   List<RewardTaskSummary> _tasks = const [];
   bool _loading = true;
+  final TextEditingController _searchController = TextEditingController();
+  String _statusFilter = 'all';
+  String _typeFilter = 'all';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
 
   @override
   void initState() {
@@ -27,7 +39,11 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
     setState(() => _loading = true);
     try {
       final results = await Future.wait([
-        AdminApi.instance.fetchCampaigns(),
+        AdminApi.instance.fetchCampaigns(
+          search: _searchController.text,
+          status: _statusFilter,
+          type: _typeFilter,
+        ),
         AdminApi.instance.fetchRewardTasks(),
       ]);
       setState(() {
@@ -144,6 +160,17 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
   }
 
   Future<void> _notifyAudience(CampaignSummary campaign) async {
+    // Fetch preview data first
+    Map<String, dynamic> previewData = {};
+    try {
+      previewData = await AdminApi.instance.previewCampaignAudience(campaign.id);
+    } catch (e) {
+      debugPrint('Preview failed: $e');
+    }
+    final eligibleCount = previewData['eligible_count'] ?? 0;
+    final sampleWallets = (previewData['sample_wallets'] as List<dynamic>? ?? []);
+
+    if (!mounted) return;
     var inbox = true;
     var email = campaign.targeting['notification_channels'] is List
         ? (campaign.targeting['notification_channels'] as List).contains('email')
@@ -153,16 +180,40 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Notify Campaign Audience'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CheckboxListTile(value: inbox, onChanged: (v) => setDialogState(() => inbox = v ?? true), title: const Text('Wallet inbox')),
-              CheckboxListTile(value: email, onChanged: (v) => setDialogState(() => email = v ?? false), title: const Text('Email')),
-            ],
+          content: SizedBox(
+            width: 480,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$eligibleCount eligible wallets', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const SizedBox(height: 8),
+                if (sampleWallets.isNotEmpty) ...[
+                  Text('Sample recipients:', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                  const SizedBox(height: 4),
+                  ...sampleWallets.take(5).map((item) {
+                    final wallet = Map<String, dynamic>.from(item as Map);
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.person_outline, size: 20),
+                      title: Text(wallet['display_name']?.toString() ?? wallet['handle']?.toString() ?? 'Wallet #${wallet['id']}'),
+                      subtitle: Text(wallet['email']?.toString() ?? wallet['handle']?.toString() ?? ''),
+                    );
+                  }),
+                ],
+                const Divider(height: 24),
+                CheckboxListTile(value: inbox, onChanged: (v) => setDialogState(() => inbox = v ?? true), title: const Text('Wallet inbox')),
+                CheckboxListTile(value: email, onChanged: (v) => setDialogState(() => email = v ?? false), title: const Text('Email')),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, [if (inbox) 'inbox', if (email) 'email']), child: const Text('Send')),
+            FilledButton(
+              onPressed: (!inbox && !email) ? null : () => Navigator.pop(context, [if (inbox) 'inbox', if (email) 'email']),
+              child: const Text('Send'),
+            ),
           ],
         ),
       ),
@@ -214,6 +265,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Top action bar
           Row(
             children: [
               AdminPrimaryButton(
@@ -228,89 +280,87 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
             ],
           ),
           const SizedBox(height: 16),
+          // Search and filter bar
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Search campaigns...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); _load(); })
+                        : null,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onSubmitted: (_) => _load(),
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 140,
+                child: DropdownButtonFormField<String>(
+                  initialValue: _statusFilter,
+                  decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('All statuses')),
+                    DropdownMenuItem(value: 'draft', child: Text('Draft')),
+                    DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
+                    DropdownMenuItem(value: 'live', child: Text('Live')),
+                    DropdownMenuItem(value: 'paused', child: Text('Paused')),
+                    DropdownMenuItem(value: 'ended', child: Text('Ended')),
+                    DropdownMenuItem(value: 'archived', child: Text('Archived')),
+                  ],
+                  onChanged: (value) {
+                    setState(() => _statusFilter = value ?? 'all');
+                    _load();
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 160,
+                child: DropdownButtonFormField<String>(
+                  initialValue: _typeFilter,
+                  decoration: const InputDecoration(labelText: 'Type', border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('All types')),
+                    DropdownMenuItem(value: 'seasonal', child: Text('Seasonal')),
+                    DropdownMenuItem(value: 'feature_exploration', child: Text('Feature Exploration')),
+                    DropdownMenuItem(value: 'retention', child: Text('Retention')),
+                    DropdownMenuItem(value: 'referral', child: Text('Referral')),
+                    DropdownMenuItem(value: 'mall_boost', child: Text('Mall Boost')),
+                  ],
+                  onChanged: (value) {
+                    setState(() => _typeFilter = value ?? 'all');
+                    _load();
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Campaign list
           Expanded(
             child: campaigns.isEmpty
-                ? const Center(child: Text('No campaigns yet. Create a seasonal campaign to get started.'))
+                ? const Center(child: Text('No campaigns found. Adjust filters or create a new campaign.'))
                 : ListView.separated(
                     itemCount: campaigns.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
-                      final campaign = campaigns[index];
-                      final color = _statusColor(campaign.status);
-                      return Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: isDark ? Colors.white10 : AdminColors.lightBorder),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
-                                  child: Icon(Icons.campaign, color: color),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(campaign.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                                      if (campaign.subtitle?.isNotEmpty == true)
-                                        Text(campaign.subtitle!, style: TextStyle(color: isDark ? Colors.white60 : AdminColors.lightTextSecondary)),
-                                    ],
-                                  ),
-                                ),
-                                _StatusDropdown(
-                                  status: campaign.status,
-                                  color: color,
-                                  onChanged: (status) => _changeCampaignStatus(campaign, status),
-                                ),
-                                IconButton(onPressed: () => _previewAudience(campaign), icon: const Icon(Icons.groups_outlined), tooltip: 'Preview audience'),
-                                IconButton(onPressed: () => _notifyAudience(campaign), icon: const Icon(Icons.mark_email_unread_outlined), tooltip: 'Notify audience'),
-                                IconButton(onPressed: () => _showCampaignDialog(campaign), icon: const Icon(Icons.edit_outlined)),
-                                IconButton(onPressed: () => _deleteCampaign(campaign), icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 8,
-                              children: [
-                                _InfoChip(icon: Icons.category_outlined, label: campaign.type.replaceAll('_', ' ')),
-                                _InfoChip(icon: Icons.task_alt, label: '${campaign.tasksCount} missions'),
-                                if (campaign.startsAt != null) _InfoChip(icon: Icons.play_arrow, label: 'Starts ${DateFormat('MMM d').format(campaign.startsAt!)}'),
-                                if (campaign.endsAt != null) _InfoChip(icon: Icons.flag_outlined, label: 'Ends ${DateFormat('MMM d').format(campaign.endsAt!)}'),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Text('Missions', style: TextStyle(fontWeight: FontWeight.w700, color: isDark ? Colors.white : AdminColors.lightTextPrimary)),
-                                const Spacer(),
-                                TextButton.icon(onPressed: () => _attachTask(campaign), icon: const Icon(Icons.add), label: const Text('Attach Mission')),
-                              ],
-                            ),
-                            if (campaign.tasks.isEmpty)
-                              Text('No missions attached yet.', style: TextStyle(color: isDark ? Colors.white54 : AdminColors.lightTextSecondary))
-                            else
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: campaign.tasks.map((task) {
-                                  return InputChip(
-                                    label: Text(task.title),
-                                    avatar: const Icon(Icons.task_alt, size: 16),
-                                    onDeleted: () => _detachTask(campaign, task),
-                                  );
-                                }).toList(),
-                              ),
-                          ],
-                        ),
+                      return _CampaignCard(
+                        campaign: campaigns[index],
+                        statusColor: _statusColor(campaigns[index].status),
+                        isDark: isDark,
+                        onStatusChange: _changeCampaignStatus,
+                        onEdit: _showCampaignDialog,
+                        onPreview: _previewAudience,
+                        onNotify: _notifyAudience,
+                        onDelete: _deleteCampaign,
+                        onAttachTask: _attachTask,
+                        onDetachTask: _detachTask,
                       );
                     },
                   ),
@@ -382,6 +432,237 @@ class _StatusDropdown extends StatelessWidget {
   }
 }
 
+class _CampaignCard extends StatelessWidget {
+  const _CampaignCard({
+    required this.campaign,
+    required this.statusColor,
+    required this.isDark,
+    required this.onStatusChange,
+    required this.onEdit,
+    required this.onPreview,
+    required this.onNotify,
+    required this.onDelete,
+    required this.onAttachTask,
+    required this.onDetachTask,
+  });
+
+  final CampaignSummary campaign;
+  final Color statusColor;
+  final bool isDark;
+  final void Function(CampaignSummary, String) onStatusChange;
+  final void Function(CampaignSummary) onEdit;
+  final void Function(CampaignSummary) onPreview;
+  final void Function(CampaignSummary) onNotify;
+  final void Function(CampaignSummary) onDelete;
+  final void Function(CampaignSummary) onAttachTask;
+  final void Function(CampaignSummary, RewardTaskSummary) onDetachTask;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: isDark ? Colors.white10 : AdminColors.lightBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header row: icon + title + status dropdown + actions
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.campaign, color: statusColor),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(campaign.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    if (campaign.subtitle?.isNotEmpty == true)
+                      Text(campaign.subtitle!, style: TextStyle(color: isDark ? Colors.white60 : AdminColors.lightTextSecondary)),
+                  ],
+                ),
+              ),
+              _StatusDropdown(
+                status: campaign.status,
+                color: statusColor,
+                onChanged: (status) => onStatusChange(campaign, status),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Info chips row
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              _InfoChip(icon: Icons.category_outlined, label: campaign.type.replaceAll('_', ' ')),
+              _InfoChip(icon: Icons.task_alt, label: '${campaign.tasksCount} missions'),
+              if (campaign.startsAt != null) _InfoChip(icon: Icons.play_arrow, label: 'Starts ${DateFormat('MMM d').format(campaign.startsAt!)}'),
+              if (campaign.endsAt != null) _InfoChip(icon: Icons.flag_outlined, label: 'Ends ${DateFormat('MMM d').format(campaign.endsAt!)}'),
+              if ((campaign.targeting['eligible_count'] ?? 0) > 0)
+                _InfoChip(icon: Icons.people_outline, label: '${campaign.targeting['eligible_count']} eligible'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Action buttons row
+          Row(
+            children: [
+              TextButton.icon(onPressed: () => onEdit(campaign), icon: const Icon(Icons.edit_outlined, size: 18), label: const Text('Edit')),
+              TextButton.icon(onPressed: () => onPreview(campaign), icon: const Icon(Icons.groups_outlined, size: 18), label: const Text('Preview')),
+              TextButton.icon(onPressed: () => onNotify(campaign), icon: const Icon(Icons.mark_email_unread_outlined, size: 18), label: const Text('Notify')),
+              const Spacer(),
+              IconButton(onPressed: () => onAttachTask(campaign), icon: const Icon(Icons.add_link_outlined), tooltip: 'Attach mission'),
+              IconButton(onPressed: () => onDelete(campaign), icon: const Icon(Icons.delete_outline, color: Colors.redAccent), tooltip: 'Delete'),
+            ],
+          ),
+          // Missions
+          if (campaign.tasks.isNotEmpty) ...[
+            const Divider(height: 24),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: campaign.tasks.map((task) {
+                return InputChip(
+                  label: Text(task.title),
+                  avatar: const Icon(Icons.task_alt, size: 16),
+                  onDeleted: () => onDetachTask(campaign, task),
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _UserPicker extends StatefulWidget {
+  const _UserPicker({required this.selectedUsers, required this.onChanged});
+
+  final List<Map<String, dynamic>> selectedUsers;
+  final ValueChanged<List<Map<String, dynamic>>> onChanged;
+
+  @override
+  State<_UserPicker> createState() => _UserPickerState();
+}
+
+class _UserPickerState extends State<_UserPicker> {
+  final TextEditingController _searchController = TextEditingController();
+  List<AdminUserSummary> _searchResults = [];
+  bool _searching = false;
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () => _performSearch(query));
+  }
+
+  Future<void> _performSearch(String query) async {
+    if (query.trim().isEmpty) {
+      setState(() => _searchResults = []);
+      return;
+    }
+    setState(() => _searching = true);
+    try {
+      final results = await AdminApi.instance.fetchUsers(search: query.trim());
+      setState(() {
+        _searchResults = results.where((u) => !widget.selectedUsers.any((s) => s['id'].toString() == u.id)).toList();
+        _searching = false;
+      });
+    } catch (e) {
+      setState(() => _searching = false);
+    }
+  }
+
+  void _addUser(AdminUserSummary user) {
+    final updated = [...widget.selectedUsers, {
+      'id': user.id,
+      'handle': user.handle,
+      'email': user.email,
+      'name': user.name,
+    }];
+    widget.onChanged(updated);
+    _searchController.clear();
+    setState(() => _searchResults = []);
+  }
+
+  void _removeUser(int index) {
+    final updated = [...widget.selectedUsers];
+    updated.removeAt(index);
+    widget.onChanged(updated);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            labelText: 'Search users by handle or email',
+            suffixIcon: _searching ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,
+          ),
+          onChanged: _onSearchChanged,
+        ),
+        if (_searchResults.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            constraints: const BoxConstraints(maxHeight: 200),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _searchResults.length,
+              itemBuilder: (context, index) {
+                final user = _searchResults[index];
+                return ListTile(
+                  dense: true,
+                  title: Text(user.name),
+                  subtitle: Text('${user.handle}  ${user.email ?? ''}'),
+                  onTap: () => _addUser(user),
+                );
+              },
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (widget.selectedUsers.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: widget.selectedUsers.asMap().entries.map((entry) {
+              final user = entry.value;
+              return Chip(
+                avatar: const Icon(Icons.person, size: 16),
+                label: Text(user['handle']?.toString() ?? user['id']?.toString() ?? 'User'),
+                deleteIcon: const Icon(Icons.close, size: 16),
+                onDeleted: () => _removeUser(entry.key),
+              );
+            }).toList(),
+          ),
+        if (widget.selectedUsers.isEmpty)
+          Text('No specific users selected.', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+      ],
+    );
+  }
+}
+
 class _CampaignDialog extends StatefulWidget {
   const _CampaignDialog({this.campaign});
 
@@ -391,14 +672,14 @@ class _CampaignDialog extends StatefulWidget {
   State<_CampaignDialog> createState() => _CampaignDialogState();
 }
 
-class _CampaignDialogState extends State<_CampaignDialog> {
+class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
+  late final TabController _tabController;
   late final TextEditingController _titleController;
   late final TextEditingController _subtitleController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _ctaLabelController;
   late final TextEditingController _ctaRouteController;
-  late final TextEditingController _walletIdsController;
   late final TextEditingController _newUserDaysController;
   late final TextEditingController _minMallPurchasesController;
   late final TextEditingController _maxMallPurchasesController;
@@ -418,10 +699,12 @@ class _CampaignDialogState extends State<_CampaignDialog> {
   DateTime? _startsAt;
   DateTime? _endsAt;
   bool _loading = false;
+  List<Map<String, dynamic>> _selectedUsers = [];
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 3, vsync: this);
     final campaign = widget.campaign;
     _titleController = TextEditingController(text: campaign?.title ?? '');
     _subtitleController = TextEditingController(text: campaign?.subtitle ?? '');
@@ -432,7 +715,6 @@ class _CampaignDialogState extends State<_CampaignDialog> {
     _audience = targeting['audience']?.toString() ?? 'all';
     _notifyInbox = targeting['notification_channels'] is List ? (targeting['notification_channels'] as List).contains('inbox') : true;
     _notifyEmail = targeting['notification_channels'] is List ? (targeting['notification_channels'] as List).contains('email') : false;
-    _walletIdsController = TextEditingController(text: (targeting['wallet_ids'] as List<dynamic>? ?? const []).join(','));
     _newUserDaysController = TextEditingController(text: targeting['new_user_days']?.toString() ?? '30');
     _minMallPurchasesController = TextEditingController(text: targeting['min_mall_purchases']?.toString() ?? '');
     _maxMallPurchasesController = TextEditingController(text: targeting['max_mall_purchases']?.toString() ?? '');
@@ -448,16 +730,27 @@ class _CampaignDialogState extends State<_CampaignDialog> {
     _status = campaign?.status.toLowerCase() ?? 'draft';
     _startsAt = campaign?.startsAt;
     _endsAt = campaign?.endsAt;
+    final resolved = targeting['resolved_users'];
+    if (resolved is List) {
+      _selectedUsers = resolved.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+    } else if (targeting['wallet_ids'] is List) {
+      _selectedUsers = (targeting['wallet_ids'] as List).map((id) => {
+        'id': id.toString(),
+        'handle': 'Wallet #$id',
+        'email': null,
+        'name': 'Wallet #$id',
+      }).toList();
+    }
   }
 
   @override
   void dispose() {
+    _tabController.dispose();
     _titleController.dispose();
     _subtitleController.dispose();
     _descriptionController.dispose();
     _ctaLabelController.dispose();
     _ctaRouteController.dispose();
-    _walletIdsController.dispose();
     _newUserDaysController.dispose();
     _minMallPurchasesController.dispose();
     _maxMallPurchasesController.dispose();
@@ -494,10 +787,11 @@ class _CampaignDialogState extends State<_CampaignDialog> {
   double? _parseDouble(TextEditingController controller) => controller.text.trim().isEmpty ? null : double.tryParse(controller.text.trim());
 
   Map<String, dynamic> _buildTargeting() {
-    final walletIds = _walletIdsController.text.split(',').map((value) => int.tryParse(value.trim())).whereType<int>().toList();
+    final walletIds = _selectedUsers.map((u) => int.tryParse(u['id']?.toString() ?? '')).whereType<int>().toList();
     return {
       'audience': _audience,
       if (walletIds.isNotEmpty) 'wallet_ids': walletIds,
+      'resolved_users': _selectedUsers,
       if (_audience == 'new_users') 'new_user_days': _parseInt(_newUserDaysController) ?? 30,
       if (_parseInt(_minMallPurchasesController) != null) 'min_mall_purchases': _parseInt(_minMallPurchasesController),
       if (_parseInt(_maxMallPurchasesController) != null) 'max_mall_purchases': _parseInt(_maxMallPurchasesController),
@@ -543,12 +837,156 @@ class _CampaignDialogState extends State<_CampaignDialog> {
     }
   }
 
+  Widget _buildBasicTab() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          TextFormField(controller: _titleController, decoration: const InputDecoration(labelText: 'Title'), validator: (value) => value?.trim().isEmpty == true ? 'Required' : null),
+          const SizedBox(height: 12),
+          TextField(controller: _subtitleController, decoration: const InputDecoration(labelText: 'Subtitle')),
+          const SizedBox(height: 12),
+          TextField(controller: _descriptionController, decoration: const InputDecoration(labelText: 'Description'), maxLines: 3),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: _type,
+                  decoration: const InputDecoration(labelText: 'Type'),
+                  items: const [
+                    DropdownMenuItem(value: 'seasonal', child: Text('Seasonal')),
+                    DropdownMenuItem(value: 'feature_exploration', child: Text('Feature Exploration')),
+                    DropdownMenuItem(value: 'retention', child: Text('Retention')),
+                    DropdownMenuItem(value: 'referral', child: Text('Referral')),
+                    DropdownMenuItem(value: 'mall_boost', child: Text('Mall Boost')),
+                  ],
+                  onChanged: (value) => setState(() => _type = value ?? 'seasonal'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: _status,
+                  decoration: const InputDecoration(labelText: 'Status'),
+                  items: const [
+                    DropdownMenuItem(value: 'draft', child: Text('Draft')),
+                    DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
+                    DropdownMenuItem(value: 'live', child: Text('Live')),
+                    DropdownMenuItem(value: 'paused', child: Text('Paused')),
+                    DropdownMenuItem(value: 'ended', child: Text('Ended')),
+                    DropdownMenuItem(value: 'archived', child: Text('Archived')),
+                  ],
+                  onChanged: (value) => setState(() => _status = value ?? 'draft'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: TextField(controller: _ctaLabelController, decoration: const InputDecoration(labelText: 'CTA Label'))),
+              const SizedBox(width: 12),
+              Expanded(child: TextField(controller: _ctaRouteController, decoration: const InputDecoration(labelText: 'CTA Route'))),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: OutlinedButton.icon(onPressed: () => _pickDate(true), icon: const Icon(Icons.calendar_today), label: Text(_startsAt == null ? 'Start date' : DateFormat('MMM d, y').format(_startsAt!)))),
+              const SizedBox(width: 12),
+              Expanded(child: OutlinedButton.icon(onPressed: () => _pickDate(false), icon: const Icon(Icons.event), label: Text(_endsAt == null ? 'End date' : DateFormat('MMM d, y').format(_endsAt!)))),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTargetingTab() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _audience,
+            decoration: const InputDecoration(labelText: 'Audience'),
+            items: const [
+              DropdownMenuItem(value: 'all', child: Text('All eligible users')),
+              DropdownMenuItem(value: 'new_users', child: Text('New users')),
+              DropdownMenuItem(value: 'specific_wallets', child: Text('Specific users')),
+            ],
+            onChanged: (value) => setState(() => _audience = value ?? 'all'),
+          ),
+          const SizedBox(height: 16),
+          if (_audience == 'new_users') TextField(controller: _newUserDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New user window in days')),
+          if (_audience == 'specific_wallets') ...[
+            _UserPicker(
+              selectedUsers: _selectedUsers,
+              onChanged: (users) => setState(() => _selectedUsers = users),
+            ),
+            const SizedBox(height: 16),
+          ],
+          const Divider(),
+          const SizedBox(height: 12),
+          Text('Criteria', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: TextField(controller: _minMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min mall purchases'))),
+            const SizedBox(width: 12),
+            Expanded(child: TextField(controller: _maxMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max mall purchases'))),
+          ]),
+          const SizedBox(height: 12),
+          TextField(controller: _mallPurchaseDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Mall purchase history days, optional')),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: TextField(controller: _minTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min transactions'))),
+            const SizedBox(width: 12),
+            Expanded(child: TextField(controller: _maxTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max transactions'))),
+          ]),
+          const SizedBox(height: 12),
+          TextField(controller: _transactionDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Transaction history days, optional')),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: TextField(controller: _minAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min age'))),
+            const SizedBox(width: 12),
+            Expanded(child: TextField(controller: _maxAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max age'))),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: TextField(controller: _minBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min wallet balance'))),
+            const SizedBox(width: 12),
+            Expanded(child: TextField(controller: _maxBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max wallet balance'))),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotificationsTab() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Notification channels', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          CheckboxListTile(value: _notifyInbox, onChanged: (value) => setState(() => _notifyInbox = value ?? true), title: const Text('Wallet inbox')),
+          CheckboxListTile(value: _notifyEmail, onChanged: (value) => setState(() => _notifyEmail = value ?? false), title: const Text('Email')),
+          const SizedBox(height: 16),
+          Text('Users will receive campaign announcements through the selected channels once the campaign goes live.', style: TextStyle(color: Colors.grey.shade600)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Dialog(
       child: Container(
-        width: 620,
-        constraints: const BoxConstraints(maxHeight: 720),
+        width: 680,
+        constraints: const BoxConstraints(maxHeight: 780),
         child: Form(
           key: _formKey,
           child: Column(
@@ -559,116 +997,22 @@ class _CampaignDialogState extends State<_CampaignDialog> {
                 title: Text(widget.campaign == null ? 'Create Campaign' : 'Edit Campaign'),
                 trailing: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
               ),
+              TabBar(
+                controller: _tabController,
+                tabs: const [
+                  Tab(text: 'Basic Info'),
+                  Tab(text: 'Targeting'),
+                  Tab(text: 'Notifications'),
+                ],
+              ),
               Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      TextFormField(controller: _titleController, decoration: const InputDecoration(labelText: 'Title'), validator: (value) => value?.trim().isEmpty == true ? 'Required' : null),
-                      const SizedBox(height: 12),
-                      TextField(controller: _subtitleController, decoration: const InputDecoration(labelText: 'Subtitle')),
-                      const SizedBox(height: 12),
-                      TextField(controller: _descriptionController, decoration: const InputDecoration(labelText: 'Description'), maxLines: 3),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _type,
-                              decoration: const InputDecoration(labelText: 'Type'),
-                              items: const [
-                                DropdownMenuItem(value: 'seasonal', child: Text('Seasonal')),
-                                DropdownMenuItem(value: 'feature_exploration', child: Text('Feature Exploration')),
-                                DropdownMenuItem(value: 'retention', child: Text('Retention')),
-                                DropdownMenuItem(value: 'referral', child: Text('Referral')),
-                                DropdownMenuItem(value: 'mall_boost', child: Text('Mall Boost')),
-                              ],
-                              onChanged: (value) => setState(() => _type = value ?? 'seasonal'),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _status,
-                              decoration: const InputDecoration(labelText: 'Status'),
-                              items: const [
-                                DropdownMenuItem(value: 'draft', child: Text('Draft')),
-                                DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
-                                DropdownMenuItem(value: 'live', child: Text('Live')),
-                                DropdownMenuItem(value: 'paused', child: Text('Paused')),
-                                DropdownMenuItem(value: 'ended', child: Text('Ended')),
-                                DropdownMenuItem(value: 'archived', child: Text('Archived')),
-                              ],
-                              onChanged: (value) => setState(() => _status = value ?? 'draft'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(child: TextField(controller: _ctaLabelController, decoration: const InputDecoration(labelText: 'CTA Label'))),
-                          const SizedBox(width: 12),
-                          Expanded(child: TextField(controller: _ctaRouteController, decoration: const InputDecoration(labelText: 'CTA Route'))),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(child: OutlinedButton.icon(onPressed: () => _pickDate(true), icon: const Icon(Icons.calendar_today), label: Text(_startsAt == null ? 'Start date' : DateFormat('MMM d, y').format(_startsAt!)))),
-                          const SizedBox(width: 12),
-                          Expanded(child: OutlinedButton.icon(onPressed: () => _pickDate(false), icon: const Icon(Icons.event), label: Text(_endsAt == null ? 'End date' : DateFormat('MMM d, y').format(_endsAt!)))),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Align(alignment: Alignment.centerLeft, child: Text('Audience targeting', style: Theme.of(context).textTheme.titleMedium)),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _audience,
-                        decoration: const InputDecoration(labelText: 'Who to send/show to'),
-                        items: const [
-                          DropdownMenuItem(value: 'all', child: Text('All eligible users')),
-                          DropdownMenuItem(value: 'new_users', child: Text('New users')),
-                          DropdownMenuItem(value: 'specific_wallets', child: Text('Specific wallet IDs')),
-                        ],
-                        onChanged: (value) => setState(() => _audience = value ?? 'all'),
-                      ),
-                      const SizedBox(height: 12),
-                      if (_audience == 'new_users') TextField(controller: _newUserDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New user window in days')),
-                      if (_audience == 'specific_wallets') TextField(controller: _walletIdsController, decoration: const InputDecoration(labelText: 'Wallet IDs, comma separated')),
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        Expanded(child: TextField(controller: _minMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min mall purchases'))),
-                        const SizedBox(width: 12),
-                        Expanded(child: TextField(controller: _maxMallPurchasesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max mall purchases'))),
-                      ]),
-                      const SizedBox(height: 12),
-                      TextField(controller: _mallPurchaseDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Mall purchase history days, optional')),
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        Expanded(child: TextField(controller: _minTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min transactions'))),
-                        const SizedBox(width: 12),
-                        Expanded(child: TextField(controller: _maxTransactionsController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max transactions'))),
-                      ]),
-                      const SizedBox(height: 12),
-                      TextField(controller: _transactionDaysController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Transaction history days, optional')),
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        Expanded(child: TextField(controller: _minAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min age'))),
-                        const SizedBox(width: 12),
-                        Expanded(child: TextField(controller: _maxAgeController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max age'))),
-                      ]),
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        Expanded(child: TextField(controller: _minBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min wallet balance'))),
-                        const SizedBox(width: 12),
-                        Expanded(child: TextField(controller: _maxBalanceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max wallet balance'))),
-                      ]),
-                      const SizedBox(height: 12),
-                      CheckboxListTile(value: _notifyInbox, onChanged: (value) => setState(() => _notifyInbox = value ?? true), title: const Text('Allow wallet inbox campaign notifications')),
-                      CheckboxListTile(value: _notifyEmail, onChanged: (value) => setState(() => _notifyEmail = value ?? false), title: const Text('Allow email campaign notifications')),
-                    ],
-                  ),
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildBasicTab(),
+                    _buildTargetingTab(),
+                    _buildNotificationsTab(),
+                  ],
                 ),
               ),
               Padding(

@@ -36,10 +36,22 @@ class AdminApi {
     }
   }
 
-  Future<List<AdminUserSummary>> fetchUsers() async {
+  Future<List<AdminUserSummary>> fetchUsers({String? search}) async {
     try {
-      final response = await _client.get('/wallets');
-      final data = response['data'] as List<dynamic>;
+      final queryParams = <String, String>{};
+      if (search != null && search.trim().isNotEmpty) {
+        queryParams['search'] = search.trim();
+      }
+      final response = await _client.get('/wallets', queryParams: queryParams.isNotEmpty ? queryParams : null);
+      final raw = response['data'];
+      List<dynamic> data;
+      if (raw is Map && raw['data'] is List) {
+        data = raw['data'] as List<dynamic>;
+      } else if (raw is List) {
+        data = raw;
+      } else {
+        data = [];
+      }
       return data.map<AdminUserSummary>((item) {
         if (item is Map) {
           return AdminUserSummary.fromJson(Map<String, dynamic>.from(item));
@@ -218,9 +230,13 @@ class AdminApi {
   }
 
 
-  Future<List<CampaignSummary>> fetchCampaigns() async {
+  Future<List<CampaignSummary>> fetchCampaigns({String? search, String? status, String? type}) async {
     try {
-      final response = await _client.get('/rewards/campaigns');
+      final queryParams = <String, String>{};
+      if (search != null && search.trim().isNotEmpty) queryParams['search'] = search.trim();
+      if (status != null && status != 'all') queryParams['status'] = status;
+      if (type != null && type != 'all') queryParams['type'] = type;
+      final response = await _client.get('/rewards/campaigns', queryParams: queryParams.isNotEmpty ? queryParams : null);
       final raw = response['data'];
       final data = raw is Map && raw['data'] is List ? raw['data'] as List<dynamic> : raw as List<dynamic>;
       return data.map((item) => CampaignSummary.fromJson(Map<String, dynamic>.from(item as Map))).toList();
