@@ -20,14 +20,14 @@ class AdminApi {
   ApiClient get _client {
     final token = _authService.currentSession?.token;
     if (token == null) {
-      throw ApiException('Not authenticated. Please login again.', statusCode: 401);
+      throw ApiException(
+        'Not authenticated. Please login again.',
+        statusCode: 401,
+      );
     }
-    return ApiClient(
-      baseUrl: ApiConfig.baseUrl,
-      token: token,
-    );
+    return ApiClient(baseUrl: ApiConfig.baseUrl, token: token);
   }
-  
+
   /// Handle API errors - check for auth failures and trigger logout if needed
   Future<void> _handleError(Object error) async {
     if (error is ApiException && error.isAuthError) {
@@ -42,7 +42,10 @@ class AdminApi {
       if (search != null && search.trim().isNotEmpty) {
         queryParams['search'] = search.trim();
       }
-      final response = await _client.get('/wallets', queryParams: queryParams.isNotEmpty ? queryParams : null);
+      final response = await _client.get(
+        '/wallets',
+        queryParams: queryParams.isNotEmpty ? queryParams : null,
+      );
       final raw = response['data'];
       List<dynamic> data;
       if (raw is Map && raw['data'] is List) {
@@ -72,13 +75,15 @@ class AdminApi {
       final userData = userResponse['data'] as Map<String, dynamic>;
 
       // Fetch recent transactions for this user
-      final txResponse = await _client.get('/ledger/transactions', queryParams: {
-        'wallet_id': userId,
-        'limit': '5',
-      });
+      final txResponse = await _client.get(
+        '/ledger/transactions',
+        queryParams: {'wallet_id': userId, 'limit': '5'},
+      );
       final txData = txResponse['data'] as List<dynamic>;
       final recentActivity = txData
-          .map((item) => UserActivityEntry.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => UserActivityEntry.fromJson(item as Map<String, dynamic>),
+          )
           .toList();
 
       return AdminUserDetail.fromJson(userData, recentActivity);
@@ -103,7 +108,10 @@ class AdminApi {
   /// This updates both the legacy wallet password AND KCC ID credential.
   Future<void> resetUserPassword(String userId, String newPassword) async {
     try {
-      await _client.post('/wallets/$userId/reset-password', body: {'password': newPassword});
+      await _client.post(
+        '/wallets/$userId/reset-password',
+        body: {'password': newPassword},
+      );
     } catch (e) {
       debugPrint('[AdminApi] resetUserPassword error: $e');
       await _handleError(e);
@@ -116,7 +124,7 @@ class AdminApi {
       final response = await _client.get('/ledger/transactions');
       final rawData = response['data'];
       if (rawData == null) return <AdminTransactionSummary>[];
-      
+
       // Handle paginated response
       List<dynamic> data;
       if (rawData is Map && rawData['data'] != null) {
@@ -126,12 +134,14 @@ class AdminApi {
       } else {
         return <AdminTransactionSummary>[];
       }
-      
+
       return data.map<AdminTransactionSummary>((item) {
         if (item is Map) {
-          return AdminTransactionSummary.fromJson(Map<String, dynamic>.from(item));
+          return AdminTransactionSummary.fromJson(
+            Map<String, dynamic>.from(item),
+          );
         }
-        return AdminTransactionSummary.fromJson({}); 
+        return AdminTransactionSummary.fromJson({});
       }).toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchTransactions error: $e');
@@ -189,17 +199,27 @@ class AdminApi {
       if (endsAt != null) body['ends_at'] = endsAt.toIso8601String();
 
       final response = await _client.post('/rewards/tasks', body: body);
-      return RewardTaskSummary.fromJson(response['data'] as Map<String, dynamic>);
+      return RewardTaskSummary.fromJson(
+        response['data'] as Map<String, dynamic>,
+      );
     } catch (e) {
       debugPrint('[AdminApi] createTask error: $e');
       rethrow;
     }
   }
 
-  Future<RewardTaskSummary> updateTask(int taskId, Map<String, dynamic> updates) async {
+  Future<RewardTaskSummary> updateTask(
+    int taskId,
+    Map<String, dynamic> updates,
+  ) async {
     try {
-      final response = await _client.put('/rewards/tasks/$taskId', body: updates);
-      return RewardTaskSummary.fromJson(response['data'] as Map<String, dynamic>);
+      final response = await _client.put(
+        '/rewards/tasks/$taskId',
+        body: updates,
+      );
+      return RewardTaskSummary.fromJson(
+        response['data'] as Map<String, dynamic>,
+      );
     } catch (e) {
       debugPrint('[AdminApi] updateTask error: $e');
       rethrow;
@@ -229,17 +249,32 @@ class AdminApi {
     }
   }
 
-
-  Future<List<CampaignSummary>> fetchCampaigns({String? search, String? status, String? type}) async {
+  Future<List<CampaignSummary>> fetchCampaigns({
+    String? search,
+    String? status,
+    String? type,
+  }) async {
     try {
       final queryParams = <String, String>{};
-      if (search != null && search.trim().isNotEmpty) queryParams['search'] = search.trim();
+      if (search != null && search.trim().isNotEmpty)
+        queryParams['search'] = search.trim();
       if (status != null && status != 'all') queryParams['status'] = status;
       if (type != null && type != 'all') queryParams['type'] = type;
-      final response = await _client.get('/rewards/campaigns', queryParams: queryParams.isNotEmpty ? queryParams : null);
+      final response = await _client.get(
+        '/rewards/campaigns',
+        queryParams: queryParams.isNotEmpty ? queryParams : null,
+      );
       final raw = response['data'];
-      final data = raw is Map && raw['data'] is List ? raw['data'] as List<dynamic> : raw as List<dynamic>;
-      return data.map((item) => CampaignSummary.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+      final data = raw is Map && raw['data'] is List
+          ? raw['data'] as List<dynamic>
+          : raw as List<dynamic>;
+      return data
+          .map(
+            (item) => CampaignSummary.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          )
+          .toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchCampaigns error: $e');
       await _handleError(e);
@@ -249,53 +284,90 @@ class AdminApi {
 
   Future<CampaignSummary> createCampaign(Map<String, dynamic> body) async {
     final response = await _client.post('/rewards/campaigns', body: body);
-    return CampaignSummary.fromJson(Map<String, dynamic>.from(response['data'] as Map));
+    return CampaignSummary.fromJson(
+      Map<String, dynamic>.from(response['data'] as Map),
+    );
   }
 
-  Future<CampaignSummary> updateCampaign(int campaignId, Map<String, dynamic> body) async {
-    final response = await _client.put('/rewards/campaigns/$campaignId', body: body);
-    return CampaignSummary.fromJson(Map<String, dynamic>.from(response['data'] as Map));
+  Future<CampaignSummary> updateCampaign(
+    int campaignId,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await _client.put(
+      '/rewards/campaigns/$campaignId',
+      body: body,
+    );
+    return CampaignSummary.fromJson(
+      Map<String, dynamic>.from(response['data'] as Map),
+    );
   }
 
   Future<void> deleteCampaign(int campaignId) async {
     await _client.delete('/rewards/campaigns/$campaignId');
   }
 
-  Future<CampaignSummary> attachTaskToCampaign(int campaignId, int taskId) async {
-    final response = await _client.post('/rewards/campaigns/$campaignId/tasks/$taskId', body: {});
-    return CampaignSummary.fromJson(Map<String, dynamic>.from(response['data'] as Map));
+  Future<CampaignSummary> attachTaskToCampaign(
+    int campaignId,
+    int taskId,
+  ) async {
+    final response = await _client.post(
+      '/rewards/campaigns/$campaignId/tasks/$taskId',
+      body: {},
+    );
+    return CampaignSummary.fromJson(
+      Map<String, dynamic>.from(response['data'] as Map),
+    );
   }
 
-  Future<CampaignSummary> detachTaskFromCampaign(int campaignId, int taskId) async {
+  Future<CampaignSummary> detachTaskFromCampaign(
+    int campaignId,
+    int taskId,
+  ) async {
     await _client.delete('/rewards/campaigns/$campaignId/tasks/$taskId');
     final response = await _client.get('/rewards/campaigns/$campaignId');
-    return CampaignSummary.fromJson(Map<String, dynamic>.from(response['data'] as Map));
+    return CampaignSummary.fromJson(
+      Map<String, dynamic>.from(response['data'] as Map),
+    );
   }
 
   Future<Map<String, dynamic>> previewCampaignAudience(int campaignId) async {
-    final response = await _client.get('/rewards/campaigns/$campaignId/audience-preview');
+    final response = await _client.get(
+      '/rewards/campaigns/$campaignId/audience-preview',
+    );
     return Map<String, dynamic>.from(response['data'] as Map);
   }
 
-  Future<Map<String, dynamic>> notifyCampaignAudience(int campaignId, List<String> channels) async {
-    final response = await _client.post('/rewards/campaigns/$campaignId/notify', body: {
-      'channels': channels,
-    });
+  Future<Map<String, dynamic>> notifyCampaignAudience(
+    int campaignId,
+    List<String> channels,
+  ) async {
+    final response = await _client.post(
+      '/rewards/campaigns/$campaignId/notify',
+      body: {'channels': channels},
+    );
     return Map<String, dynamic>.from(response['data'] as Map);
   }
 
   // Achievement Management
-  Future<List<AchievementSummary>> fetchAchievements({String? category, String? status}) async {
+  Future<List<AchievementSummary>> fetchAchievements({
+    String? category,
+    String? status,
+  }) async {
     try {
       String url = '/rewards/achievements';
       final params = <String>[];
-      if (category != null && category != 'all') params.add('category=$category');
+      if (category != null && category != 'all')
+        params.add('category=$category');
       if (status != null && status != 'all') params.add('status=$status');
       if (params.isNotEmpty) url += '?${params.join('&')}';
-      
+
       final response = await _client.get(url);
       final data = response['data'] as List<dynamic>;
-      return data.map((item) => AchievementSummary.fromJson(item as Map<String, dynamic>)).toList();
+      return data
+          .map(
+            (item) => AchievementSummary.fromJson(item as Map<String, dynamic>),
+          )
+          .toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchAchievements error: $e');
       await _handleError(e);
@@ -313,20 +385,32 @@ class AdminApi {
     }
   }
 
-  Future<AchievementSummary> createAchievement(Map<String, dynamic> data) async {
+  Future<AchievementSummary> createAchievement(
+    Map<String, dynamic> data,
+  ) async {
     try {
       final response = await _client.post('/rewards/achievements', body: data);
-      return AchievementSummary.fromJson(response['data'] as Map<String, dynamic>);
+      return AchievementSummary.fromJson(
+        response['data'] as Map<String, dynamic>,
+      );
     } catch (e) {
       debugPrint('[AdminApi] createAchievement error: $e');
       rethrow;
     }
   }
 
-  Future<AchievementSummary> updateAchievement(int id, Map<String, dynamic> updates) async {
+  Future<AchievementSummary> updateAchievement(
+    int id,
+    Map<String, dynamic> updates,
+  ) async {
     try {
-      final response = await _client.put('/rewards/achievements/$id', body: updates);
-      return AchievementSummary.fromJson(response['data'] as Map<String, dynamic>);
+      final response = await _client.put(
+        '/rewards/achievements/$id',
+        body: updates,
+      );
+      return AchievementSummary.fromJson(
+        response['data'] as Map<String, dynamic>,
+      );
     } catch (e) {
       debugPrint('[AdminApi] updateAchievement error: $e');
       rethrow;
@@ -344,8 +428,13 @@ class AdminApi {
 
   Future<AchievementSummary> toggleAchievementStatus(int id) async {
     try {
-      final response = await _client.post('/rewards/achievements/$id/toggle', body: {});
-      return AchievementSummary.fromJson(response['data'] as Map<String, dynamic>);
+      final response = await _client.post(
+        '/rewards/achievements/$id/toggle',
+        body: {},
+      );
+      return AchievementSummary.fromJson(
+        response['data'] as Map<String, dynamic>,
+      );
     } catch (e) {
       debugPrint('[AdminApi] toggleAchievementStatus error: $e');
       rethrow;
@@ -356,7 +445,9 @@ class AdminApi {
     try {
       final response = await _client.get('/mall/products');
       final data = response['data'] as List<dynamic>;
-      return data.map((item) => MallProduct.fromJson(item as Map<String, dynamic>)).toList();
+      return data
+          .map((item) => MallProduct.fromJson(item as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchMallProducts error: $e');
       await _handleError(e);
@@ -387,7 +478,9 @@ class AdminApi {
       } else {
         data = [];
       }
-      return data.map((item) => MallOrder.fromJson(item as Map<String, dynamic>)).toList();
+      return data
+          .map((item) => MallOrder.fromJson(item as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchMallOrders error: $e');
       await _handleError(e);
@@ -395,7 +488,10 @@ class AdminApi {
     }
   }
 
-  Future<void> updateProduct(int productId, Map<String, dynamic> updates) async {
+  Future<void> updateProduct(
+    int productId,
+    Map<String, dynamic> updates,
+  ) async {
     try {
       await _client.put('/mall/products/$productId', body: updates);
     } catch (e) {
@@ -434,9 +530,10 @@ class AdminApi {
 
   Future<void> dispatchOrder(int orderId, {String? trackingNumber}) async {
     try {
-      await _client.post('/mall/orders/$orderId/dispatch', body: {
-        if (trackingNumber != null) 'tracking_number': trackingNumber,
-      });
+      await _client.post(
+        '/mall/orders/$orderId/dispatch',
+        body: {if (trackingNumber != null) 'tracking_number': trackingNumber},
+      );
     } catch (e) {
       debugPrint('[AdminApi] dispatchOrder error: $e');
       rethrow;
@@ -463,9 +560,10 @@ class AdminApi {
 
   Future<void> cancelOrder(int orderId, {String? reason}) async {
     try {
-      await _client.post('/mall/orders/$orderId/cancel', body: {
-        if (reason != null) 'reason': reason,
-      });
+      await _client.post(
+        '/mall/orders/$orderId/cancel',
+        body: {if (reason != null) 'reason': reason},
+      );
     } catch (e) {
       debugPrint('[AdminApi] cancelOrder error: $e');
       rethrow;
@@ -476,7 +574,12 @@ class AdminApi {
     try {
       final response = await _client.get('/payments/intents');
       final data = response['data'] as List<dynamic>;
-      return data.map((item) => PaymentIntentSummary.fromJson(item as Map<String, dynamic>)).toList();
+      return data
+          .map(
+            (item) =>
+                PaymentIntentSummary.fromJson(item as Map<String, dynamic>),
+          )
+          .toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchPaymentIntents error: $e');
       await _handleError(e);
@@ -500,11 +603,14 @@ class AdminApi {
     required String reason,
   }) async {
     try {
-      final response = await _client.post('/payments/refunds', body: {
-        'payment_intent_id': paymentIntentId,
-        'amount': amount,
-        'reason': reason,
-      });
+      final response = await _client.post(
+        '/payments/refunds',
+        body: {
+          'payment_intent_id': paymentIntentId,
+          'amount': amount,
+          'reason': reason,
+        },
+      );
       return response;
     } catch (e) {
       debugPrint('[AdminApi] processRefund error: $e');
@@ -517,7 +623,9 @@ class AdminApi {
     try {
       final response = await _client.get('/alerts');
       final data = response['data'] as List<dynamic>;
-      return data.map((item) => AlertEvent.fromJson(item as Map<String, dynamic>)).toList();
+      return data
+          .map((item) => AlertEvent.fromJson(item as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchAlertEvents error: $e');
       rethrow;
@@ -528,7 +636,9 @@ class AdminApi {
     try {
       final response = await _client.get('/audit-logs');
       final data = response['data'] as List<dynamic>;
-      return data.map((item) => AuditLogEntry.fromJson(item as Map<String, dynamic>)).toList();
+      return data
+          .map((item) => AuditLogEntry.fromJson(item as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchAuditLogs error: $e');
       rethrow;
@@ -541,14 +651,24 @@ class AdminApi {
       final data = response['data'] as Map<String, dynamic>;
 
       // Safely extract values from API response (PHP json_encode an empty assoc array becomes a list [])
-      final walletsData = data['wallets'] is Map ? data['wallets'] as Map<String, dynamic> : <String, dynamic>{};
-      final transactionsData = data['transactions'] is Map ? data['transactions'] as Map<String, dynamic> : <String, dynamic>{};
-      final paymentsData = data['payments'] is Map ? data['payments'] as Map<String, dynamic> : <String, dynamic>{};
-      final systemData = data['system'] is Map ? data['system'] as Map<String, dynamic> : <String, dynamic>{};
+      final walletsData = data['wallets'] is Map
+          ? data['wallets'] as Map<String, dynamic>
+          : <String, dynamic>{};
+      final transactionsData = data['transactions'] is Map
+          ? data['transactions'] as Map<String, dynamic>
+          : <String, dynamic>{};
+      final paymentsData = data['payments'] is Map
+          ? data['payments'] as Map<String, dynamic>
+          : <String, dynamic>{};
+      final systemData = data['system'] is Map
+          ? data['system'] as Map<String, dynamic>
+          : <String, dynamic>{};
 
-      final totalSupply = (systemData['total_supply_kcoin'] as num?)?.toDouble() ?? 0.0;
+      final totalSupply =
+          (systemData['total_supply_kcoin'] as num?)?.toDouble() ?? 0.0;
       final totalTransactions = transactionsData['this_period'] as int? ?? 0;
-      final totalVolume = (transactionsData['volume_kcoin'] as num?)?.toDouble() ?? 0.0;
+      final totalVolume =
+          (transactionsData['volume_kcoin'] as num?)?.toDouble() ?? 0.0;
       final activeWallets = walletsData['active'] as int? ?? 0;
       final pendingIntents = paymentsData['pending'] as int? ?? 0;
 
@@ -591,22 +711,26 @@ class AdminApi {
         ),
         OperationalStat(
           label: 'Payment success rate',
-          dailyValue: '${(paymentsData['success_rate'] as num? ?? 0).toStringAsFixed(1)}%',
+          dailyValue:
+              '${(paymentsData['success_rate'] as num? ?? 0).toStringAsFixed(1)}%',
           weeklyValue: 'N/A',
         ),
       ];
 
       // Fetch recent transactions for recent events
-      final txResponse = await _client.get('/ledger/transactions', queryParams: {'limit': '5'});
+      final txResponse = await _client.get(
+        '/ledger/transactions',
+        queryParams: {'limit': '5'},
+      );
       final txData = txResponse['data'] as List<dynamic>;
-      
+
       final recentEvents = txData.map((item) {
         final json = item as Map<String, dynamic>;
         final type = json['type'] as String? ?? 'unknown';
         final amount = json['amount'] as String? ?? '0';
         final channel = json['channel'] as String? ?? 'Unknown';
         final externalId = json['external_id'] as String? ?? 'N/A';
-        
+
         return RecentLedgerEvent(
           title: _formatTransactionType(type),
           subtitle: '$channel · $externalId',
@@ -669,7 +793,10 @@ class AdminApi {
 
   Future<Map<String, dynamic>> fetchInflationReport({int days = 30}) async {
     try {
-      final response = await _client.get('/treasury/inflation', queryParams: {'days': days.toString()});
+      final response = await _client.get(
+        '/treasury/inflation',
+        queryParams: {'days': days.toString()},
+      );
       return response['data'] as Map<String, dynamic>? ?? {};
     } catch (e) {
       debugPrint('[AdminApi] fetchInflationReport error: $e');
@@ -695,11 +822,14 @@ class AdminApi {
     String? reference,
   }) async {
     try {
-      final response = await _client.post('/treasury/mint', body: {
-        'wallet_id': walletId,
-        'amount': amount,
-        if (reference != null) 'reference': reference,
-      });
+      final response = await _client.post(
+        '/treasury/mint',
+        body: {
+          'wallet_id': walletId,
+          'amount': amount,
+          if (reference != null) 'reference': reference,
+        },
+      );
       return response;
     } catch (e) {
       debugPrint('[AdminApi] mintCoins error: $e');
@@ -714,11 +844,14 @@ class AdminApi {
     String? reference,
   }) async {
     try {
-      final response = await _client.post('/treasury/burn', body: {
-        'wallet_id': walletId,
-        'amount': amount,
-        if (reference != null) 'reference': reference,
-      });
+      final response = await _client.post(
+        '/treasury/burn',
+        body: {
+          'wallet_id': walletId,
+          'amount': amount,
+          if (reference != null) 'reference': reference,
+        },
+      );
       return response;
     } catch (e) {
       debugPrint('[AdminApi] burnCoins error: $e');
@@ -733,11 +866,14 @@ class AdminApi {
     String? reason,
   }) async {
     try {
-      final response = await _client.post('/treasury/reward', body: {
-        'handle': handle,
-        'amount': amount,
-        if (reason != null) 'reason': reason,
-      });
+      final response = await _client.post(
+        '/treasury/reward',
+        body: {
+          'handle': handle,
+          'amount': amount,
+          if (reason != null) 'reason': reason,
+        },
+      );
       return response;
     } catch (e) {
       debugPrint('[AdminApi] issueManualReward error: $e');
@@ -758,22 +894,28 @@ class AdminApi {
       // If type is 'debit', this would need a different backend endpoint
       if (type == 'reward') {
         // Try to resolve handle or use as wallet ID
-        final response = await _client.post('/treasury/reward', body: {
-          'handle': walletIdentifier.startsWith('@') 
-              ? walletIdentifier.substring(1) 
-              : walletIdentifier,
-          'amount': amount,
-          'reason': reference,
-        });
+        final response = await _client.post(
+          '/treasury/reward',
+          body: {
+            'handle': walletIdentifier.startsWith('@')
+                ? walletIdentifier.substring(1)
+                : walletIdentifier,
+            'amount': amount,
+            'reason': reference,
+          },
+        );
         return response;
       } else {
         // For debit, we'd need a burn endpoint or adjustment
-        final response = await _client.post('/treasury/adjustment', body: {
-          'wallet_identifier': walletIdentifier,
-          'amount': -amount, // Negative for debit
-          'reference': reference,
-          'type': type,
-        });
+        final response = await _client.post(
+          '/treasury/adjustment',
+          body: {
+            'wallet_identifier': walletIdentifier,
+            'amount': -amount, // Negative for debit
+            'reference': reference,
+            'type': type,
+          },
+        );
         return response;
       }
     } catch (e) {
@@ -789,9 +931,10 @@ class AdminApi {
     required String reason,
   }) async {
     try {
-      final response = await _client.post('/ledger/transactions/$transactionId/reverse', body: {
-        'reason': reason,
-      });
+      final response = await _client.post(
+        '/ledger/transactions/$transactionId/reverse',
+        body: {'reason': reason},
+      );
       return response;
     } catch (e) {
       debugPrint('[AdminApi] reverseTransaction error: $e');
@@ -803,26 +946,34 @@ class AdminApi {
   /// Clone a reward task
   Future<RewardTaskSummary> cloneTask(int taskId, {String? newTitle}) async {
     try {
-      final response = await _client.post('/rewards/tasks/$taskId/clone', body: {
-        if (newTitle != null) 'title': newTitle,
-      });
-      return RewardTaskSummary.fromJson(response['data'] as Map<String, dynamic>);
+      final response = await _client.post(
+        '/rewards/tasks/$taskId/clone',
+        body: {if (newTitle != null) 'title': newTitle},
+      );
+      return RewardTaskSummary.fromJson(
+        response['data'] as Map<String, dynamic>,
+      );
     } catch (e) {
       debugPrint('[AdminApi] cloneTask error: $e');
       rethrow;
     }
   }
 
-
   /// Fetch task submissions for admin review
-  Future<List<Map<String, dynamic>>> fetchTaskSubmissions({String? status, int? taskId}) async {
+  Future<List<Map<String, dynamic>>> fetchTaskSubmissions({
+    String? status,
+    int? taskId,
+  }) async {
     try {
       final queryParams = <String, String>{};
       if (status != null && status != 'all') queryParams['status'] = status;
       if (taskId != null) queryParams['task_id'] = taskId.toString();
-      
-      final response = await _client.get('/admin/task-submissions', queryParams: queryParams);
-      
+
+      final response = await _client.get(
+        '/admin/task-submissions',
+        queryParams: queryParams,
+      );
+
       // Handle paginated response - 'data' contains the paginator which has 'data' array
       final dataWrapper = response['data'];
       List<dynamic> data;
@@ -851,13 +1002,19 @@ class AdminApi {
     }
   }
 
-  Future<List<Map<String, dynamic>>> fetchSupportSubmissions({String? status, String? type}) async {
+  Future<List<Map<String, dynamic>>> fetchSupportSubmissions({
+    String? status,
+    String? type,
+  }) async {
     try {
       final queryParams = <String, String>{};
       if (status != null && status != 'all') queryParams['status'] = status;
       if (type != null && type != 'all') queryParams['type'] = type;
 
-      final response = await _client.get('/admin/support-submissions', queryParams: queryParams);
+      final response = await _client.get(
+        '/admin/support-submissions',
+        queryParams: queryParams,
+      );
       final dataWrapper = response['data'];
       List<dynamic> data;
       if (dataWrapper is Map && dataWrapper.containsKey('data')) {
@@ -884,9 +1041,15 @@ class AdminApi {
     }
   }
 
-  Future<Map<String, dynamic>> updateSupportSubmissionStatus(int id, String status) async {
+  Future<Map<String, dynamic>> updateSupportSubmissionStatus(
+    int id,
+    String status,
+  ) async {
     try {
-      final response = await _client.post('/admin/support-submissions/$id/status', body: {'status': status});
+      final response = await _client.post(
+        '/admin/support-submissions/$id/status',
+        body: {'status': status},
+      );
       return response['data'] as Map<String, dynamic>;
     } catch (e) {
       debugPrint('[AdminApi] updateSupportSubmissionStatus error: $e');
@@ -894,13 +1057,28 @@ class AdminApi {
     }
   }
 
+  Future<void> deleteSupportSubmission(int id) async {
+    try {
+      await _client.delete('/admin/support-submissions/$id');
+    } catch (e) {
+      debugPrint('[AdminApi] deleteSupportSubmission error: $e');
+      rethrow;
+    }
+  }
+
   /// Approve a task submission
-  Future<Map<String, dynamic>> approveTaskSubmission(int id, {String? notes}) async {
+  Future<Map<String, dynamic>> approveTaskSubmission(
+    int id, {
+    String? notes,
+  }) async {
     try {
       final body = <String, dynamic>{};
       if (notes != null) body['notes'] = notes;
-      
-      final response = await _client.post('/admin/task-submissions/$id/approve', body: body);
+
+      final response = await _client.post(
+        '/admin/task-submissions/$id/approve',
+        body: body,
+      );
       return response['data'] as Map<String, dynamic>;
     } catch (e) {
       debugPrint('[AdminApi] approveTaskSubmission error: $e');
@@ -909,9 +1087,15 @@ class AdminApi {
   }
 
   /// Reject a task submission
-  Future<Map<String, dynamic>> rejectTaskSubmission(int id, {required String reason}) async {
+  Future<Map<String, dynamic>> rejectTaskSubmission(
+    int id, {
+    required String reason,
+  }) async {
     try {
-      final response = await _client.post('/admin/task-submissions/$id/reject', body: {'reason': reason});
+      final response = await _client.post(
+        '/admin/task-submissions/$id/reject',
+        body: {'reason': reason},
+      );
       return response['data'] as Map<String, dynamic>;
     } catch (e) {
       debugPrint('[AdminApi] rejectTaskSubmission error: $e');
@@ -922,7 +1106,10 @@ class AdminApi {
   /// Bulk approve task submissions
   Future<Map<String, dynamic>> bulkApproveTaskSubmissions(List<int> ids) async {
     try {
-      final response = await _client.post('/admin/task-submissions/bulk-approve', body: {'ids': ids});
+      final response = await _client.post(
+        '/admin/task-submissions/bulk-approve',
+        body: {'ids': ids},
+      );
       return response as Map<String, dynamic>;
     } catch (e) {
       debugPrint('[AdminApi] bulkApproveTaskSubmissions error: $e');
@@ -933,12 +1120,17 @@ class AdminApi {
   // ============== MERCHANT PAYOUT METHODS ==============
 
   /// Fetch merchant payout requests
-  Future<List<Map<String, dynamic>>> fetchMerchantPayouts({String? status}) async {
+  Future<List<Map<String, dynamic>>> fetchMerchantPayouts({
+    String? status,
+  }) async {
     try {
       final queryParams = <String, String>{};
       if (status != null) queryParams['status'] = status;
-      
-      final response = await _client.get('/admin/payouts', queryParams: queryParams);
+
+      final response = await _client.get(
+        '/admin/payouts',
+        queryParams: queryParams,
+      );
       final data = response['data'] as List? ?? [];
       return data.map((item) => item as Map<String, dynamic>).toList();
     } catch (e) {
@@ -951,7 +1143,8 @@ class AdminApi {
   Future<Map<String, dynamic>> fetchPayoutStats() async {
     try {
       final response = await _client.get('/admin/payouts/stats');
-      return response['data'] as Map<String, dynamic>? ?? {'pending': 0, 'approved': 0, 'rejected': 0, 'total_amount': 0};
+      return response['data'] as Map<String, dynamic>? ??
+          {'pending': 0, 'approved': 0, 'rejected': 0, 'total_amount': 0};
     } catch (e) {
       debugPrint('[AdminApi] fetchPayoutStats error: $e');
       return {'pending': 0, 'approved': 0, 'rejected': 0, 'total_amount': 0};
@@ -970,12 +1163,18 @@ class AdminApi {
   }
 
   /// Reject a payout request
-  Future<Map<String, dynamic>> rejectPayout(int payoutId, {String? reason}) async {
+  Future<Map<String, dynamic>> rejectPayout(
+    int payoutId, {
+    String? reason,
+  }) async {
     try {
       final body = <String, dynamic>{};
       if (reason != null) body['reason'] = reason;
-      
-      final response = await _client.post('/admin/payouts/$payoutId/reject', body: body);
+
+      final response = await _client.post(
+        '/admin/payouts/$payoutId/reject',
+        body: body,
+      );
       return response['data'] as Map<String, dynamic>? ?? {};
     } catch (e) {
       debugPrint('[AdminApi] rejectPayout error: $e');
@@ -986,7 +1185,9 @@ class AdminApi {
   /// Get merchant payment details
   Future<Map<String, dynamic>> getMerchantPaymentDetails(int merchantId) async {
     try {
-      final response = await _client.get('/admin/merchants/$merchantId/payment-details');
+      final response = await _client.get(
+        '/admin/merchants/$merchantId/payment-details',
+      );
       return response['data'] as Map<String, dynamic>? ?? {};
     } catch (e) {
       debugPrint('[AdminApi] getMerchantPaymentDetails error: $e');
@@ -1072,10 +1273,14 @@ class AdminApi {
     String? reason,
   }) async {
     try {
-      await _client.delete('/admin/users/$userId', body: {
-        'hard_delete': hardDelete,
-        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-      });
+      await _client.delete(
+        '/admin/users/$userId',
+        body: {
+          'hard_delete': hardDelete,
+          if (reason != null && reason.trim().isNotEmpty)
+            'reason': reason.trim(),
+        },
+      );
     } catch (e) {
       debugPrint('[AdminApi] deleteUserAccount error: $e');
       await _handleError(e);
@@ -1086,12 +1291,18 @@ class AdminApi {
   // Note: deleteMerchant already exists at line 1574, using that instead
 
   /// Invite a new user
-  Future<Map<String, dynamic>> inviteUser({required String email, String? displayName}) async {
+  Future<Map<String, dynamic>> inviteUser({
+    required String email,
+    String? displayName,
+  }) async {
     try {
-      final response = await _client.post('/admin/users/invite', body: {
-        'email': email,
-        if (displayName != null) 'display_name': displayName,
-      });
+      final response = await _client.post(
+        '/admin/users/invite',
+        body: {
+          'email': email,
+          if (displayName != null) 'display_name': displayName,
+        },
+      );
       return response['data'] as Map<String, dynamic>? ?? {};
     } catch (e) {
       debugPrint('[AdminApi] inviteUser error: $e');
@@ -1105,8 +1316,11 @@ class AdminApi {
     try {
       final queryParams = <String, String>{};
       if (type != null) queryParams['type'] = type;
-      
-      final response = await _client.get('/admin/invitations', queryParams: queryParams);
+
+      final response = await _client.get(
+        '/admin/invitations',
+        queryParams: queryParams,
+      );
       final data = response['data'] as List<dynamic>? ?? [];
       return data.map((e) => e as Map<String, dynamic>).toList();
     } catch (e) {
@@ -1135,4 +1349,3 @@ class AdminApi {
     }
   }
 }
-

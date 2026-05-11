@@ -52,6 +52,34 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
     await _loadData();
   }
 
+  Future<void> _deleteSubmission(Map<String, dynamic> item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete feedback?'),
+        content: const Text(
+          'This feedback submission will be permanently deleted.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    await AdminApi.instance.deleteSupportSubmission(item['id'] as int);
+    await _loadData();
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -290,22 +318,35 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
                     ],
                   ),
                 ),
-                DropdownButton<String>(
-                  value: status,
-                  items: const [
-                    DropdownMenuItem(value: 'new', child: Text('New')),
-                    DropdownMenuItem(
-                      value: 'reviewing',
-                      child: Text('Reviewing'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Delete feedback',
+                      onPressed: () => _deleteSubmission(item),
+                      icon: const Icon(Icons.delete_outline),
+                      color: Colors.redAccent,
                     ),
-                    DropdownMenuItem(
-                      value: 'resolved',
-                      child: Text('Resolved'),
+                    const SizedBox(width: 8),
+                    DropdownButton<String>(
+                      value: status,
+                      items: const [
+                        DropdownMenuItem(value: 'new', child: Text('New')),
+                        DropdownMenuItem(
+                          value: 'reviewing',
+                          child: Text('Reviewing'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'resolved',
+                          child: Text('Resolved'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null)
+                          _updateStatus(item['id'] as int, value);
+                      },
                     ),
                   ],
-                  onChanged: (value) {
-                    if (value != null) _updateStatus(item['id'] as int, value);
-                  },
                 ),
               ],
             ),
