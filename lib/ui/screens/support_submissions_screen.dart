@@ -8,14 +8,15 @@ class SupportSubmissionsScreen extends StatefulWidget {
   const SupportSubmissionsScreen({super.key});
 
   @override
-  State<SupportSubmissionsScreen> createState() => _SupportSubmissionsScreenState();
+  State<SupportSubmissionsScreen> createState() =>
+      _SupportSubmissionsScreenState();
 }
 
 class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
   List<Map<String, dynamic>> _submissions = [];
   Map<String, dynamic>? _stats;
   bool _isLoading = true;
-  String _statusFilter = 'new';
+  String _statusFilter = 'all';
   String _typeFilter = 'all';
 
   @override
@@ -28,7 +29,10 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
     setState(() => _isLoading = true);
     try {
       final results = await Future.wait([
-        AdminApi.instance.fetchSupportSubmissions(status: _statusFilter, type: _typeFilter),
+        AdminApi.instance.fetchSupportSubmissions(
+          status: _statusFilter,
+          type: _typeFilter,
+        ),
         AdminApi.instance.getSupportSubmissionStats(),
       ]);
       if (mounted) {
@@ -53,7 +57,9 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AdminColors.darkBackground : AdminColors.lightBackground,
+      backgroundColor: isDark
+          ? AdminColors.darkBackground
+          : AdminColors.lightBackground,
       body: Column(
         children: [
           _buildHeader(isDark),
@@ -74,7 +80,11 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
       padding: const EdgeInsets.all(24),
       child: Row(
         children: [
-          const Icon(Icons.forum_outlined, size: 28, color: AdminColors.primaryBlue),
+          const Icon(
+            Icons.forum_outlined,
+            size: 28,
+            color: AdminColors.primaryBlue,
+          ),
           const SizedBox(width: 12),
           Text(
             'Support & Feedback',
@@ -100,13 +110,23 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
+          _statCard(
+            'Total',
+            _stats!['total'] ?? 0,
+            AdminColors.primaryBlue,
+            isDark,
+          ),
+          const SizedBox(width: 16),
           _statCard('New', _stats!['new'] ?? 0, Colors.orange, isDark),
           const SizedBox(width: 16),
-          _statCard('Reviewing', _stats!['reviewing'] ?? 0, AdminColors.primaryBlue, isDark),
+          _statCard(
+            'Reviewing',
+            _stats!['reviewing'] ?? 0,
+            Colors.blue,
+            isDark,
+          ),
           const SizedBox(width: 16),
           _statCard('Resolved', _stats!['resolved'] ?? 0, Colors.green, isDark),
-          const SizedBox(width: 16),
-          _statCard('Today', _stats!['today'] ?? 0, Colors.purple, isDark),
         ],
       ),
     );
@@ -121,11 +141,22 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(color: isDark ? Colors.white70 : AdminColors.lightTextSecondary)),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isDark
+                      ? Colors.white70
+                      : AdminColors.lightTextSecondary,
+                ),
+              ),
               const SizedBox(height: 8),
               Text(
                 '$value',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color),
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
               ),
             ],
           ),
@@ -141,7 +172,12 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
         children: [
           _filterDropdown(
             value: _statusFilter,
-            items: const {'new': 'New', 'reviewing': 'Reviewing', 'resolved': 'Resolved', 'all': 'All'},
+            items: const {
+              'all': 'All statuses',
+              'new': 'New',
+              'reviewing': 'Reviewing',
+              'resolved': 'Resolved',
+            },
             onChanged: (value) {
               setState(() => _statusFilter = value);
               _loadData();
@@ -150,7 +186,13 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
           const SizedBox(width: 12),
           _filterDropdown(
             value: _typeFilter,
-            items: const {'all': 'All types', 'feedback': 'Feedback', 'support': 'Support', 'bug': 'Bug', 'idea': 'Idea'},
+            items: const {
+              'all': 'All types',
+              'feedback': 'Feedback',
+              'support': 'Support',
+              'bug': 'Bug',
+              'idea': 'Idea',
+            },
             onChanged: (value) {
               setState(() => _typeFilter = value);
               _loadData();
@@ -169,7 +211,10 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
     return DropdownButton<String>(
       value: value,
       items: items.entries
-          .map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value)))
+          .map(
+            (entry) =>
+                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+          )
           .toList(),
       onChanged: (value) {
         if (value != null) onChanged(value);
@@ -182,7 +227,9 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
       return Center(
         child: Text(
           'No feedback submissions found.',
-          style: TextStyle(color: isDark ? Colors.white70 : AdminColors.lightTextSecondary),
+          style: TextStyle(
+            color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+          ),
         ),
       );
     }
@@ -191,7 +238,8 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       itemCount: _submissions.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) => _submissionCard(_submissions[index], isDark),
+      itemBuilder: (context, index) =>
+          _submissionCard(_submissions[index], isDark),
     );
   }
 
@@ -219,10 +267,15 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          _chip(item['type']?.toString() ?? 'feedback', AdminColors.primaryBlue),
+                          _chip(
+                            _typeLabel(item['type']?.toString()),
+                            _typeColor(item['type']?.toString()),
+                          ),
                           _chip(status, _statusColor(status)),
-                          if (item['journey'] != null) _chip(item['journey'].toString(), Colors.blueGrey),
-                          if (rating != null) _chip('$rating ★', Colors.amber.shade700),
+                          if (item['journey'] != null)
+                            _chip(item['journey'].toString(), Colors.blueGrey),
+                          if (rating != null)
+                            _chip('$rating ★', Colors.amber.shade700),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -231,7 +284,9 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                          color: isDark
+                              ? Colors.white
+                              : AdminColors.lightTextPrimary,
                         ),
                       ),
                     ],
@@ -241,8 +296,14 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
                   value: status,
                   items: const [
                     DropdownMenuItem(value: 'new', child: Text('New')),
-                    DropdownMenuItem(value: 'reviewing', child: Text('Reviewing')),
-                    DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
+                    DropdownMenuItem(
+                      value: 'reviewing',
+                      child: Text('Reviewing'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'resolved',
+                      child: Text('Resolved'),
+                    ),
                   ],
                   onChanged: (value) {
                     if (value != null) _updateStatus(item['id'] as int, value);
@@ -253,16 +314,36 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
             const SizedBox(height: 12),
             Text(
               item['message']?.toString() ?? '',
-              style: TextStyle(color: isDark ? Colors.white70 : AdminColors.lightTextSecondary, height: 1.45),
+              style: TextStyle(
+                color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 16),
             Wrap(
               spacing: 16,
               runSpacing: 8,
               children: [
-                _meta(Icons.person_outline, wallet?['display_name']?.toString() ?? wallet?['handle']?.toString() ?? 'Unknown user', isDark),
-                _meta(Icons.email_outlined, item['contact_email']?.toString() ?? wallet?['email']?.toString() ?? 'No email', isDark),
-                if (createdAt != null) _meta(Icons.schedule, DateFormat('MMM d, y • HH:mm').format(createdAt), isDark),
+                _meta(
+                  Icons.person_outline,
+                  wallet?['display_name']?.toString() ??
+                      wallet?['handle']?.toString() ??
+                      'Unknown user',
+                  isDark,
+                ),
+                _meta(
+                  Icons.email_outlined,
+                  item['contact_email']?.toString() ??
+                      wallet?['email']?.toString() ??
+                      'No email',
+                  isDark,
+                ),
+                if (createdAt != null)
+                  _meta(
+                    Icons.schedule,
+                    DateFormat('MMM d, y • HH:mm').format(createdAt),
+                    isDark,
+                  ),
               ],
             ),
           ],
@@ -281,7 +362,11 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -290,9 +375,18 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: isDark ? Colors.white54 : AdminColors.lightTextSecondary),
+        Icon(
+          icon,
+          size: 16,
+          color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+        ),
         const SizedBox(width: 6),
-        Text(text, style: TextStyle(color: isDark ? Colors.white54 : AdminColors.lightTextSecondary)),
+        Text(
+          text,
+          style: TextStyle(
+            color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+          ),
+        ),
       ],
     );
   }
@@ -302,6 +396,24 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
       'resolved' => Colors.green,
       'reviewing' => AdminColors.primaryBlue,
       _ => Colors.orange,
+    };
+  }
+
+  String _typeLabel(String? type) {
+    return switch (type) {
+      'support' => 'Support',
+      'bug' => 'Bug',
+      'idea' => 'Idea',
+      _ => 'Feedback',
+    };
+  }
+
+  Color _typeColor(String? type) {
+    return switch (type) {
+      'support' => Colors.indigo,
+      'bug' => Colors.redAccent,
+      'idea' => Colors.purple,
+      _ => AdminColors.primaryBlue,
     };
   }
 }
