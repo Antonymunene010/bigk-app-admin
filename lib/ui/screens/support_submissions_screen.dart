@@ -272,8 +272,6 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
                             _typeColor(item['type']?.toString()),
                           ),
                           _chip(status, _statusColor(status)),
-                          if (item['journey'] != null)
-                            _chip(item['journey'].toString(), Colors.blueGrey),
                           if (rating != null)
                             _chip('$rating ★', Colors.amber.shade700),
                         ],
