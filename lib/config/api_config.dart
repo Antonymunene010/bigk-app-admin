@@ -12,11 +12,11 @@ class ApiConfig {
   // Default URLs
   static const String _localBaseUrl = 'http://localhost:8000/api/v1';
   static const String _localServerUrl = 'http://localhost:8000';
-  static const String _prodBaseUrl = 'https://bigk-admin-production.up.railway.app/api/v1';
-  static const String _prodServerUrl = 'https://bigk-admin-production.up.railway.app';
+  static const String _prodBaseUrl = 'https://api.bigkpay.com/api/v1';
+  static const String _prodServerUrl = 'https://api.bigkpay.com';
 
   // KCC ID is a SEPARATE service — always kccid-production, never bigk-admin
-  static const String _prodKccIdUrl = 'https://kccid-production.up.railway.app';
+  static const String _prodKccIdUrl = 'https://auth.bigkpay.com';
   static const String _localKccIdUrl = 'http://localhost:8050';
 
   static String? _envValue(String key) {
