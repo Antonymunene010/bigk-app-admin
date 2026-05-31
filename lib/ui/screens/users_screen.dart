@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:universal_html/html.dart' show AnchorElement, Blob, Url;
 
 import '../../services/admin_api.dart';
+import '../../services/api_client.dart';
 import '../../services/localization_service.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/admin_buttons.dart';
@@ -1204,6 +1205,15 @@ class _EditUserDialogState extends State<_EditUserDialog> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('User updated successfully'), backgroundColor: Colors.green),
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: e.statusCode == 422 ? Colors.orange : Colors.red,
+          ),
         );
       }
     } catch (e) {
