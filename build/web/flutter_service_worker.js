@@ -16,7 +16,7 @@ const RESOURCES = {"canvaskit/skwasm.wasm": "7e5f3afdd3b0747a1fd4517cea239898",
 "canvaskit/chromium/canvaskit.js": "a80c765aaa8af8645c9fb1aae53f9abf",
 "canvaskit/skwasm.js": "8060d46e9a4901ca9991edd3a26be4f0",
 "favicon.png": "2a3417158f318388eb33f9e77b718f19",
-"main.dart.js": "ce0eba7bbb596a5e959e6e7a2dc62d5f",
+"main.dart.js": "8fff3a38428f7b45eba4c1e2f84927f2",
 "version.json": "a01967b9867fbb09d87983878bf6941d",
 "assets/assets/images/bigk_logo_transparent.png": "2a3417158f318388eb33f9e77b718f19",
 "assets/assets/images/bigk_logo.png": "c4fffd91844347be292e4955a75ad11a",
@@ -39,7 +39,7 @@ const RESOURCES = {"canvaskit/skwasm.wasm": "7e5f3afdd3b0747a1fd4517cea239898",
 "icons/bigk_logo.png": "c4fffd91844347be292e4955a75ad11a",
 "icons/Icon-512.png": "2a3417158f318388eb33f9e77b718f19",
 "icons/Icon-maskable-512.png": "2a3417158f318388eb33f9e77b718f19",
-"flutter_bootstrap.js": "df309be8a3c6ef9e8607bd9e2096153c",
+"flutter_bootstrap.js": "571d04a474ee80b11a9f4b11f1c4e659",
 "manifest.json": "20bbf16616aded3033228f8d6b0b81b9"};
 // The application shell files that are downloaded before a service worker can
 // start.
