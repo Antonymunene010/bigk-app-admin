@@ -73,6 +73,9 @@ class ImageUploadService {
       debugPrint('[ImageUploadService] ERROR: ${response.statusCode}');
       debugPrint('[ImageUploadService] Error body: ${response.body}');
       
+      if (response.statusCode == 401) {
+        await AdminAuthService().handleAuthFailure();
+      }
       // Try to parse error message from JSON
       try {
         final errorData = json.decode(response.body);
@@ -132,6 +135,9 @@ class ImageUploadService {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return {'success': true, 'statusCode': response.statusCode};
     } else {
+      if (response.statusCode == 401) {
+        await AdminAuthService().handleAuthFailure();
+      }
       throw Exception('Failed to update product: ${response.statusCode} ${response.body}');
     }
   }
