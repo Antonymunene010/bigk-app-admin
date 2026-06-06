@@ -22,10 +22,12 @@ class ApiClient {
   ApiClient({
     required this.baseUrl,
     required this.token,
+    this.onAuthFailure,
   }) : _client = http.Client();
 
   final String baseUrl;
   final String token;
+  final VoidCallback? onAuthFailure;
   final http.Client _client;
   
   // Timeout for API requests - prevents hanging
@@ -160,6 +162,9 @@ class ApiClient {
         message = response.body.isNotEmpty ? response.body : message;
       }
       debugPrint('[Admin API] Error ${response.statusCode}: $message');
+      if (response.statusCode == 401) {
+        onAuthFailure?.call();
+      }
       throw ApiException(message, statusCode: response.statusCode);
     }
   }

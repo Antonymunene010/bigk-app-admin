@@ -25,7 +25,14 @@ class AdminApi {
         statusCode: 401,
       );
     }
-    return ApiClient(baseUrl: ApiConfig.baseUrl, token: token);
+    return ApiClient(
+      baseUrl: ApiConfig.baseUrl,
+      token: token,
+      onAuthFailure: () async {
+        debugPrint('[AdminApi] Auth failure callback triggered');
+        await _authService.handleAuthFailure();
+      },
+    );
   }
 
   /// Handle API errors - check for auth failures and trigger logout if needed
