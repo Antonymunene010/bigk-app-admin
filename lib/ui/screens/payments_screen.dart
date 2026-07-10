@@ -94,6 +94,9 @@ class _PaymentsScreenState extends State<PaymentsScreen> with SingleTickerProvid
             ? allIntents 
             : allIntents.where((i) => i.state.toLowerCase() == _statusFilter).toList();
 
+        final bool isMobile = MediaQuery.of(context).size.width < 700;
+        final bool isMobileCard = MediaQuery.of(context).size.width < 600;
+
         return Column(
           children: [
             // Header with stats
@@ -103,70 +106,139 @@ class _PaymentsScreenState extends State<PaymentsScreen> with SingleTickerProvid
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Action buttons
-                  Row(
-                    children: [
-                      AdminPrimaryButton(
-                        onPressed: () {},
-                        icon: Icons.sync_rounded,
-                        label: context.tr('force_reconcile'),
-                      ),
-                      const SizedBox(width: AdminButtonConstants.spacing),
-                      AdminSecondaryButton(
-                        onPressed: () {},
-                        icon: Icons.download_rounded,
-                        label: context.tr('export_report'),
-                      ),
-                      const Spacer(),
-                      // Stats chips
-                      _StatChip(
-                        label: context.tr('total'),
-                        value: '${totalAmount.toStringAsFixed(0)} K∘',
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
+                  isMobile
+                      ? Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            AdminPrimaryButton(
+                              onPressed: () {},
+                              icon: Icons.sync_rounded,
+                              label: context.tr('force_reconcile'),
+                            ),
+                            AdminSecondaryButton(
+                              onPressed: () {},
+                              icon: Icons.download_rounded,
+                              label: context.tr('export_report'),
+                            ),
+                            _StatChip(
+                              label: context.tr('total'),
+                              value: '${totalAmount.toStringAsFixed(0)} K∘',
+                              color: Colors.white,
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            AdminPrimaryButton(
+                              onPressed: () {},
+                              icon: Icons.sync_rounded,
+                              label: context.tr('force_reconcile'),
+                            ),
+                            const SizedBox(width: AdminButtonConstants.spacing),
+                            AdminSecondaryButton(
+                              onPressed: () {},
+                              icon: Icons.download_rounded,
+                              label: context.tr('export_report'),
+                            ),
+                            const Spacer(),
+                            // Stats chips
+                            _StatChip(
+                              label: context.tr('total'),
+                              value: '${totalAmount.toStringAsFixed(0)} K∘',
+                              color: Colors.white,
+                            ),
+                          ],
+                        ),
                   const SizedBox(height: 24),
                   
                   // Stats cards
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _StatsCard(
-                          title: context.tr('succeeded'),
-                          count: succeededCount,
-                          icon: Icons.check_circle_rounded,
-                          color: const Color(0xFF10B981),
-                          isSelected: _statusFilter == 'succeeded',
-                          onTap: () => setState(() => 
-                              _statusFilter = _statusFilter == 'succeeded' ? null : 'succeeded'),
+                  isMobile
+                      ? SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 160,
+                                child: _StatsCard(
+                                  title: context.tr('succeeded'),
+                                  count: succeededCount,
+                                  icon: Icons.check_circle_rounded,
+                                  color: const Color(0xFF10B981),
+                                  isSelected: _statusFilter == 'succeeded',
+                                  onTap: () => setState(() => 
+                                      _statusFilter = _statusFilter == 'succeeded' ? null : 'succeeded'),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              SizedBox(
+                                width: 160,
+                                child: _StatsCard(
+                                  title: context.tr('pending_status'),
+                                  count: pendingCount,
+                                  icon: Icons.schedule_rounded,
+                                  color: const Color(0xFFF59E0B),
+                                  isSelected: _statusFilter == 'pending',
+                                  onTap: () => setState(() => 
+                                      _statusFilter = _statusFilter == 'pending' ? null : 'pending'),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              SizedBox(
+                                width: 160,
+                                child: _StatsCard(
+                                  title: context.tr('failed'),
+                                  count: failedCount,
+                                  icon: Icons.error_rounded,
+                                  color: const Color(0xFFEF4444),
+                                  isSelected: _statusFilter == 'failed',
+                                  onTap: () => setState(() => 
+                                      _statusFilter = _statusFilter == 'failed' ? null : 'failed'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: _StatsCard(
+                                title: context.tr('succeeded'),
+                                count: succeededCount,
+                                icon: Icons.check_circle_rounded,
+                                color: const Color(0xFF10B981),
+                                isSelected: _statusFilter == 'succeeded',
+                                onTap: () => setState(() => 
+                                    _statusFilter = _statusFilter == 'succeeded' ? null : 'succeeded'),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _StatsCard(
+                                title: context.tr('pending_status'),
+                                count: pendingCount,
+                                icon: Icons.schedule_rounded,
+                                color: const Color(0xFFF59E0B),
+                                isSelected: _statusFilter == 'pending',
+                                onTap: () => setState(() => 
+                                    _statusFilter = _statusFilter == 'pending' ? null : 'pending'),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _StatsCard(
+                                title: context.tr('failed'),
+                                count: failedCount,
+                                icon: Icons.error_rounded,
+                                color: const Color(0xFFEF4444),
+                                isSelected: _statusFilter == 'failed',
+                                onTap: () => setState(() => 
+                                    _statusFilter = _statusFilter == 'failed' ? null : 'failed'),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _StatsCard(
-                          title: context.tr('pending_status'),
-                          count: pendingCount,
-                          icon: Icons.schedule_rounded,
-                          color: const Color(0xFFF59E0B),
-                          isSelected: _statusFilter == 'pending',
-                          onTap: () => setState(() => 
-                              _statusFilter = _statusFilter == 'pending' ? null : 'pending'),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _StatsCard(
-                          title: context.tr('failed'),
-                          count: failedCount,
-                          icon: Icons.error_rounded,
-                          color: const Color(0xFFEF4444),
-                          isSelected: _statusFilter == 'failed',
-                          onTap: () => setState(() => 
-                              _statusFilter = _statusFilter == 'failed' ? null : 'failed'),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
@@ -691,6 +763,48 @@ class _PaymentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobileCard = MediaQuery.of(context).size.width < 600;
+
+    String cleanAmount(String rawAmount, bool short) {
+      String cleaned = rawAmount.replaceAll('KCC Coins', short ? 'K∘' : 'KCC Coins');
+      cleaned = cleaned.replaceAllMapped(RegExp(r'(\d+)\.0+(\s|$)'), (m) => '${m[1]}${m[2]}');
+      cleaned = cleaned.replaceAll(RegExp(r'\.00000000'), '');
+      return cleaned;
+    }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryColor = isDark ? Colors.white.withValues(alpha: 0.5) : AdminColors.lightTextSecondary;
+
+    final Widget channelIconWidget = Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: stateColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(channelIcon, color: stateColor, size: 24),
+    );
+
+    final Widget stateBadgeWidget = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: stateColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        intent.state,
+        style: TextStyle(
+          color: stateColor,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    final Widget chevronWidget = Icon(
+      Icons.chevron_right_rounded,
+      color: isDark ? Colors.white.withValues(alpha: 0.3) : AdminColors.lightBorder,
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -702,122 +816,162 @@ class _PaymentCard extends StatelessWidget {
             color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: Row(
-            children: [
-              // Channel icon
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: stateColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(channelIcon, color: stateColor, size: 24),
-              ),
-              const SizedBox(width: 16),
-              
-              // Details
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: isMobileCard
+              ? Row(
                   children: [
-                    Row(
+                    channelIconWidget,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                intent.channel,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                cleanAmount(intent.amount, true),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              stateBadgeWidget,
+                              const Spacer(),
+                              Text(
+                                relativeTime,
+                                style: TextStyle(
+                                  color: secondaryColor,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          if (intent.userName != null || intent.userHandle != null)
+                            Row(
+                              children: [
+                                Icon(Icons.person_outline, size: 14, color: isDark ? Colors.white.withValues(alpha: 0.5) : AdminColors.lightTextSecondary),
+                                const SizedBox(width: 4),
+                                Text(
+                                  intent.userName ?? intent.userHandle ?? 'Unknown',
+                                  style: TextStyle(
+                                    color: isDark ? Colors.white.withValues(alpha: 0.7) : AdminColors.lightTextSecondary,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    chevronWidget,
+                  ],
+                )
+              : Row(
+                  children: [
+                    channelIconWidget,
+                    const SizedBox(width: 16),
+                    
+                    // Details
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                intent.channel,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              stateBadgeWidget,
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          // User info
+                          if (intent.userName != null || intent.userHandle != null)
+                            Row(
+                              children: [
+                                Icon(Icons.person_outline, size: 14, color: isDark ? Colors.white.withValues(alpha: 0.5) : AdminColors.lightTextSecondary),
+                                const SizedBox(width: 4),
+                                Text(
+                                  intent.userName ?? intent.userHandle ?? 'Unknown',
+                                  style: TextStyle(
+                                    color: isDark ? Colors.white.withValues(alpha: 0.7) : AdminColors.lightTextSecondary,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                if (intent.userHandle != null) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '@${intent.userHandle}',
+                                    style: TextStyle(
+                                      color: isDark ? Colors.white.withValues(alpha: 0.4) : AdminColors.lightTextSecondary.withValues(alpha: 0.7),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            )
+                          else
+                            Text(
+                              intent.id,
+                              style: TextStyle(
+                                color: secondaryColor,
+                                fontSize: 12,
+                                fontFamily: 'monospace',
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                    
+                    // Amount and time
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          intent.channel,
+                          cleanAmount(intent.amount, false),
                           style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: stateColor.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            intent.state,
-                            style: TextStyle(
-                              color: stateColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        const SizedBox(height: 4),
+                        Text(
+                          relativeTime,
+                          style: TextStyle(
+                            color: secondaryColor,
+                            fontSize: 12,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    // User info
-                    if (intent.userName != null || intent.userHandle != null)
-                      Row(
-                        children: [
-                          Icon(Icons.person_outline, size: 14, color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.5) : AdminColors.lightTextSecondary),
-                          const SizedBox(width: 4),
-                          Text(
-                            intent.userName ?? intent.userHandle ?? 'Unknown',
-                            style: TextStyle(
-                              color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.7) : AdminColors.lightTextSecondary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          if (intent.userHandle != null) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              '@${intent.userHandle}',
-                              style: TextStyle(
-                                color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.4) : AdminColors.lightTextSecondary.withValues(alpha: 0.7),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ],
-                      )
-                    else
-                      Text(
-                        intent.id,
-                        style: TextStyle(
-                          color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.5) : AdminColors.lightTextSecondary,
-                          fontSize: 12,
-                          fontFamily: 'monospace',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    
+                    const SizedBox(width: 8),
+                    chevronWidget,
                   ],
                 ),
-              ),
-              
-              // Amount and time
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    intent.amount,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    relativeTime,
-                    style: TextStyle(
-                      color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.5) : AdminColors.lightTextSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-              
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.3) : AdminColors.lightBorder,
-              ),
-            ],
-          ),
         ),
       ),
     );

@@ -134,29 +134,46 @@ class _SupportSubmissionsScreenState extends State<SupportSubmissionsScreen> {
   }
 
   Widget _buildStats(bool isDark) {
+    final bool isMobile = MediaQuery.of(context).size.width < 700;
+
+    final cardTotal = _statCard('Total', _stats!['total'] ?? 0, AdminColors.primaryBlue, isDark);
+    final cardNew = _statCard('New', _stats!['new'] ?? 0, Colors.orange, isDark);
+    final cardReviewing = _statCard('Reviewing', _stats!['reviewing'] ?? 0, Colors.blue, isDark);
+    final cardResolved = _statCard('Resolved', _stats!['resolved'] ?? 0, Colors.green, isDark);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          _statCard(
-            'Total',
-            _stats!['total'] ?? 0,
-            AdminColors.primaryBlue,
-            isDark,
-          ),
-          const SizedBox(width: 16),
-          _statCard('New', _stats!['new'] ?? 0, Colors.orange, isDark),
-          const SizedBox(width: 16),
-          _statCard(
-            'Reviewing',
-            _stats!['reviewing'] ?? 0,
-            Colors.blue,
-            isDark,
-          ),
-          const SizedBox(width: 16),
-          _statCard('Resolved', _stats!['resolved'] ?? 0, Colors.green, isDark),
-        ],
-      ),
+      child: isMobile
+          ? Column(
+              children: [
+                Row(
+                  children: [
+                    cardTotal,
+                    const SizedBox(width: 16),
+                    cardNew,
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    cardReviewing,
+                    const SizedBox(width: 16),
+                    cardResolved,
+                  ],
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                cardTotal,
+                const SizedBox(width: 16),
+                cardNew,
+                const SizedBox(width: 16),
+                cardReviewing,
+                const SizedBox(width: 16),
+                cardResolved,
+              ],
+            ),
     );
   }
 

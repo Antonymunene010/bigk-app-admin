@@ -75,6 +75,7 @@ class _TaskAnalyticsScreenState extends State<TaskAnalyticsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AdminColors.lightTextPrimary;
     final secondaryColor = isDark ? Colors.white54 : AdminColors.lightTextSecondary;
+    final bool isMobile = MediaQuery.of(context).size.width < 700;
 
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
@@ -126,135 +127,265 @@ class _TaskAnalyticsScreenState extends State<TaskAnalyticsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Stats cards row
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatCard(
-                      title: context.tr('total_tasks'),
-                      value: '${_stats!['total_tasks']}',
-                      icon: Icons.task_alt,
-                      color: AdminColors.primaryBlue,
-                      isDark: isDark,
+              isMobile
+                  ? Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _StatCard(
+                                title: context.tr('total_tasks'),
+                                value: '${_stats!['total_tasks']}',
+                                icon: Icons.task_alt,
+                                color: AdminColors.primaryBlue,
+                                isDark: isDark,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _StatCard(
+                                title: context.tr('active_tasks'),
+                                value: '${_stats!['active_tasks']}',
+                                icon: Icons.play_circle_outline,
+                                color: Colors.greenAccent,
+                                isDark: isDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _StatCard(
+                                title: context.tr('total_claims'),
+                                value: '${_stats!['total_claims']}',
+                                icon: Icons.check_circle_outline,
+                                color: Colors.orangeAccent,
+                                isDark: isDark,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _StatCard(
+                                title: context.tr('rewards_distributed'),
+                                value: '${(_stats!['total_rewards'] as double).toStringAsFixed(0)} KCC Coins',
+                                icon: Icons.monetization_on_outlined,
+                                color: AdminColors.accentTeal,
+                                isDark: isDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: _StatCard(
+                            title: context.tr('total_tasks'),
+                            value: '${_stats!['total_tasks']}',
+                            icon: Icons.task_alt,
+                            color: AdminColors.primaryBlue,
+                            isDark: isDark,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _StatCard(
+                            title: context.tr('active_tasks'),
+                            value: '${_stats!['active_tasks']}',
+                            icon: Icons.play_circle_outline,
+                            color: Colors.greenAccent,
+                            isDark: isDark,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _StatCard(
+                            title: context.tr('total_claims'),
+                            value: '${_stats!['total_claims']}',
+                            icon: Icons.check_circle_outline,
+                            color: Colors.orangeAccent,
+                            isDark: isDark,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _StatCard(
+                            title: context.tr('rewards_distributed'),
+                            value: '${(_stats!['total_rewards'] as double).toStringAsFixed(0)} KCC Coins',
+                            icon: Icons.monetization_on_outlined,
+                            color: AdminColors.accentTeal,
+                            isDark: isDark,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _StatCard(
-                      title: context.tr('active_tasks'),
-                      value: '${_stats!['active_tasks']}',
-                      icon: Icons.play_circle_outline,
-                      color: Colors.greenAccent,
-                      isDark: isDark,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _StatCard(
-                      title: context.tr('total_claims'),
-                      value: '${_stats!['total_claims']}',
-                      icon: Icons.check_circle_outline,
-                      color: Colors.orangeAccent,
-                      isDark: isDark,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _StatCard(
-                      title: context.tr('rewards_distributed'),
-                      value: '${(_stats!['total_rewards'] as double).toStringAsFixed(0)} KCC Coins',
-                      icon: Icons.monetization_on_outlined,
-                      color: AdminColors.accentTeal,
-                      isDark: isDark,
-                    ),
-                  ),
-                ],
-              ),
               const SizedBox(height: 24),
 
               // Status breakdown
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Status distribution
-                  Expanded(
-                    child: Card(
-                      color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(context.tr('task_status_distribution'), 
-                              style: TextStyle(fontWeight: FontWeight.bold, color: textColor)),
-                            const SizedBox(height: 20),
-                            _StatusBar(
-                              label: context.tr('live'),
-                              count: _stats!['active_tasks'],
-                              total: _stats!['total_tasks'],
-                              color: Colors.greenAccent,
+              isMobile
+                  ? Column(
+                      children: [
+                        // Status distribution
+                        Card(
+                          color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(context.tr('task_status_distribution'), 
+                                  style: TextStyle(fontWeight: FontWeight.bold, color: textColor)),
+                                const SizedBox(height: 20),
+                                _StatusBar(
+                                  label: context.tr('live'),
+                                  count: _stats!['active_tasks'],
+                                  total: _stats!['total_tasks'],
+                                  color: Colors.greenAccent,
+                                ),
+                                const SizedBox(height: 12),
+                                _StatusBar(
+                                  label: context.tr('draft'),
+                                  count: _stats!['draft_tasks'],
+                                  total: _stats!['total_tasks'],
+                                  color: Colors.blueGrey,
+                                ),
+                                const SizedBox(height: 12),
+                                _StatusBar(
+                                  label: context.tr('paused'),
+                                  count: _stats!['paused_tasks'],
+                                  total: _stats!['total_tasks'],
+                                  color: Colors.orangeAccent,
+                                ),
+                                const SizedBox(height: 12),
+                                _StatusBar(
+                                  label: context.tr('archived'),
+                                  count: _stats!['archived_tasks'],
+                                  total: _stats!['total_tasks'],
+                                  color: Colors.grey,
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 12),
-                            _StatusBar(
-                              label: context.tr('draft'),
-                              count: _stats!['draft_tasks'],
-                              total: _stats!['total_tasks'],
-                              color: Colors.blueGrey,
-                            ),
-                            const SizedBox(height: 12),
-                            _StatusBar(
-                              label: context.tr('paused'),
-                              count: _stats!['paused_tasks'],
-                              total: _stats!['total_tasks'],
-                              color: Colors.orangeAccent,
-                            ),
-                            const SizedBox(height: 12),
-                            _StatusBar(
-                              label: context.tr('archived'),
-                              count: _stats!['archived_tasks'],
-                              total: _stats!['total_tasks'],
-                              color: Colors.grey,
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-
-                  // Claims by type
-                  Expanded(
-                    child: Card(
-                      color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(context.tr('claims_by_type'), 
-                              style: TextStyle(fontWeight: FontWeight.bold, color: textColor)),
-                            const SizedBox(height: 20),
-                            if (claimsByType.isEmpty)
-                              Text(context.tr('no_data'), style: TextStyle(color: secondaryColor))
-                            else
-                              ...claimsByType.entries.map((entry) {
-                                final total = claimsByType.values.fold<int>(0, (a, b) => a + b);
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _StatusBar(
-                                    label: entry.key,
-                                    count: entry.value,
-                                    total: total,
-                                    color: _getTypeColor(entry.key),
+                        const SizedBox(height: 16),
+                        // Claims by type
+                        Card(
+                          color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(context.tr('claims_by_type'), 
+                                  style: TextStyle(fontWeight: FontWeight.bold, color: textColor)),
+                                const SizedBox(height: 20),
+                                if (claimsByType.isEmpty)
+                                  Text(context.tr('no_data'), style: TextStyle(color: secondaryColor))
+                                else
+                                  ...claimsByType.entries.map((entry) {
+                                    final total = claimsByType.values.fold<int>(0, (a, b) => a + b);
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 12),
+                                      child: _StatusBar(
+                                        label: entry.key,
+                                        count: entry.value,
+                                        total: total,
+                                        color: _getTypeColor(entry.key),
+                                      ),
+                                    );
+                                  }),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Status distribution
+                        Expanded(
+                          child: Card(
+                            color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(context.tr('task_status_distribution'), 
+                                    style: TextStyle(fontWeight: FontWeight.bold, color: textColor)),
+                                  const SizedBox(height: 20),
+                                  _StatusBar(
+                                    label: context.tr('live'),
+                                    count: _stats!['active_tasks'],
+                                    total: _stats!['total_tasks'],
+                                    color: Colors.greenAccent,
                                   ),
-                                );
-                              }),
-                          ],
+                                  const SizedBox(height: 12),
+                                  _StatusBar(
+                                    label: context.tr('draft'),
+                                    count: _stats!['draft_tasks'],
+                                    total: _stats!['total_tasks'],
+                                    color: Colors.blueGrey,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _StatusBar(
+                                    label: context.tr('paused'),
+                                    count: _stats!['paused_tasks'],
+                                    total: _stats!['total_tasks'],
+                                    color: Colors.orangeAccent,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _StatusBar(
+                                    label: context.tr('archived'),
+                                    count: _stats!['archived_tasks'],
+                                    total: _stats!['total_tasks'],
+                                    color: Colors.grey,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 16),
+
+                        // Claims by type
+                        Expanded(
+                          child: Card(
+                            color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(context.tr('claims_by_type'), 
+                                    style: TextStyle(fontWeight: FontWeight.bold, color: textColor)),
+                                  const SizedBox(height: 20),
+                                  if (claimsByType.isEmpty)
+                                    Text(context.tr('no_data'), style: TextStyle(color: secondaryColor))
+                                  else
+                                    ...claimsByType.entries.map((entry) {
+                                      final total = claimsByType.values.fold<int>(0, (a, b) => a + b);
+                                      return Padding(
+                                        padding: const EdgeInsets.only(bottom: 12),
+                                        child: _StatusBar(
+                                          label: entry.key,
+                                          count: entry.value,
+                                          total: total,
+                                          color: _getTypeColor(entry.key),
+                                        ),
+                                      );
+                                    }),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
               const SizedBox(height: 24),
 
               // Top performing tasks
@@ -383,12 +514,16 @@ class _StatCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                ),
               ),
             ),
             const SizedBox(height: 4),

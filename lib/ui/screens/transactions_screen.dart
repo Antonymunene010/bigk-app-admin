@@ -65,6 +65,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     return Container(
       color: isDark ? AdminColors.darkBackground : AdminColors.lightBackground,
       child: FutureBuilder<List<AdminTransactionSummary>>(
@@ -126,36 +127,71 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        ChoiceChip(
-                          label: Text(context.tr('all')),
-                          selected: _typeFilter == null,
-                          onSelected: (_) => setState(() => _typeFilter = null),
-                        ),
-                        for (final type in ['mint', 'spend', 'reward'])
-                          ChoiceChip(
-                            label: Text(context.tr('tx_type_$type')),
-                            selected: _typeFilter == type,
-                            onSelected: (_) => setState(() => _typeFilter = type),
+                isMobile
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            children: [
+                              ChoiceChip(
+                                label: Text(context.tr('all')),
+                                selected: _typeFilter == null,
+                                onSelected: (_) => setState(() => _typeFilter = null),
+                              ),
+                              for (final type in ['mint', 'spend', 'reward'])
+                                ChoiceChip(
+                                  label: Text(context.tr('tx_type_$type')),
+                                  selected: _typeFilter == type,
+                                  onSelected: (_) => setState(() => _typeFilter = type),
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
-                    const Spacer(),
-                    ElevatedButton.icon(
-                      onPressed: _showManualTransactionDialog,
-                      icon: const Icon(Icons.add),
-                      label: Text(context.tr('transactions')),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF59E0B),
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: ElevatedButton.icon(
+                              onPressed: _showManualTransactionDialog,
+                              icon: const Icon(Icons.add),
+                              label: Text(context.tr('transactions')),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFF59E0B),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            children: [
+                              ChoiceChip(
+                                label: Text(context.tr('all')),
+                                selected: _typeFilter == null,
+                                onSelected: (_) => setState(() => _typeFilter = null),
+                              ),
+                              for (final type in ['mint', 'spend', 'reward'])
+                                ChoiceChip(
+                                  label: Text(context.tr('tx_type_$type')),
+                                  selected: _typeFilter == type,
+                                  onSelected: (_) => setState(() => _typeFilter = type),
+                                ),
+                            ],
+                          ),
+                          const Spacer(),
+                          ElevatedButton.icon(
+                            onPressed: _showManualTransactionDialog,
+                            icon: const Icon(Icons.add),
+                            label: Text(context.tr('transactions')),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFF59E0B),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: searchController,

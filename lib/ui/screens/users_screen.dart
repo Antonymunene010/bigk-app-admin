@@ -282,39 +282,72 @@ class _UsersScreenState extends State<UsersScreen> {
     final pendingUsers = _users?.where((u) => u.state.toLowerCase() == 'pending_accept').length ?? 0;
     final frozenUsers = _users?.where((u) => u.state.toLowerCase() == 'frozen').length ?? 0;
     
+    final bool isMobile = MediaQuery.of(context).size.width < 900;
+
+    final cards = [
+      _StatCard(
+        icon: Icons.people,
+        label: context.tr('total_users'),
+        value: totalUsers.toString(),
+        color: AdminColors.accentEnd,
+        isDark: isDark,
+      ),
+      _StatCard(
+        icon: Icons.check_circle,
+        label: context.tr('active'),
+        value: activeUsers.toString(),
+        color: Colors.green,
+        isDark: isDark,
+      ),
+      _StatCard(
+        icon: Icons.hourglass_empty,
+        label: context.tr('pending_status'),
+        value: pendingUsers.toString(),
+        color: Colors.purple,
+        isDark: isDark,
+      ),
+      _StatCard(
+        icon: Icons.pause_circle,
+        label: context.tr('frozen'),
+        value: frozenUsers.toString(),
+        color: Colors.orange,
+        isDark: isDark,
+      ),
+    ];
+
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: cards,
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              AdminSecondaryButton(
+                onPressed: () => _exportUsersCsv(),
+                icon: Icons.download_outlined,
+                label: context.tr('export'),
+              ),
+              AdminPrimaryButton(
+                onPressed: () => _showInviteUserDialog(),
+                icon: Icons.person_add_outlined,
+                label: context.tr('invite_user'),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
     return Row(
       children: [
-        _StatCard(
-          icon: Icons.people,
-          label: context.tr('total_users'),
-          value: totalUsers.toString(),
-          color: AdminColors.accentEnd,
-          isDark: isDark,
-        ),
-        const SizedBox(width: 16),
-        _StatCard(
-          icon: Icons.check_circle,
-          label: context.tr('active'),
-          value: activeUsers.toString(),
-          color: Colors.green,
-          isDark: isDark,
-        ),
-        const SizedBox(width: 16),
-        _StatCard(
-          icon: Icons.hourglass_empty,
-          label: context.tr('pending_status'),
-          value: pendingUsers.toString(),
-          color: Colors.purple,
-          isDark: isDark,
-        ),
-        const SizedBox(width: 16),
-        _StatCard(
-          icon: Icons.pause_circle,
-          label: context.tr('frozen'),
-          value: frozenUsers.toString(),
-          color: Colors.orange,
-          isDark: isDark,
-        ),
+        ...cards.expand((card) => [card, const SizedBox(width: 16)]).toList()..removeLast(),
         const Spacer(),
         AdminSecondaryButton(
           onPressed: () => _exportUsersCsv(),
@@ -636,6 +669,7 @@ class _UsersScreenState extends State<UsersScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AdminColors.lightTextPrimary;
     final secondaryColor = isDark ? Colors.white70 : AdminColors.lightTextSecondary;
+    final bool isMobile = MediaQuery.of(context).size.width < 900;
     
     if (_loading && _users == null) {
       return const Center(child: CircularProgressIndicator());
@@ -657,56 +691,106 @@ class _UsersScreenState extends State<UsersScreen> {
             _buildBulkActionsBar(isDark),
           
           // Header with filters
-          Row(
-            children: [
-              // Select mode toggle
-              AdminIconButton(
-                icon: _selectMode ? Icons.check_box : Icons.check_box_outline_blank,
-                onPressed: () => setState(() {
-                  _selectMode = !_selectMode;
-                  if (!_selectMode) _selectedIds.clear();
-                }),
-                tooltip: _selectMode ? 'Exit select mode' : 'Select users',
-              ),
-              const SizedBox(width: AdminButtonConstants.spacing),
-              AdminIconButton(
-                icon: Icons.refresh_outlined,
-                onPressed: _loadUsers,
-                tooltip: 'Refresh',
-              ),
-              const SizedBox(width: 16),
-              // State filter
-              AdminFilterDropdown<String>(
-                value: _stateFilter,
-                items: [
-                  DropdownMenuItem(value: 'all', child: Text(context.tr('all_status'))),
-                  DropdownMenuItem(value: 'active', child: Text(context.tr('active'))),
-                  DropdownMenuItem(value: 'pending_accept', child: Text(context.tr('pending_accept'))),
-                  DropdownMenuItem(value: 'frozen', child: Text(context.tr('frozen'))),
-                ],
-                onChanged: (v) => setState(() => _stateFilter = v ?? 'all'),
-              ),
-              const SizedBox(width: 12),
-              // Sort by
-              AdminFilterDropdown<String>(
-                value: _sortBy,
-                items: [
-                  DropdownMenuItem(value: 'name', child: Text(context.tr('sort_by_name'))),
-                  DropdownMenuItem(value: 'handle', child: Text(context.tr('sort_by_handle'))),
-                  DropdownMenuItem(value: 'balance', child: Text(context.tr('sort_by_balance'))),
-                ],
-                onChanged: (v) => setState(() => _sortBy = v ?? 'name'),
-              ),
-              const Spacer(),
-              // Search
-              AdminSearchField(
-                controller: _searchController,
-                hintText: '${context.tr('search_users')}...',
-                onChanged: (_) => setState(() {}),
-                width: 250,
-              ),
-            ],
-          ),
+          isMobile
+              ? Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    // Select mode toggle
+                    AdminIconButton(
+                      icon: _selectMode ? Icons.check_box : Icons.check_box_outline_blank,
+                      onPressed: () => setState(() {
+                        _selectMode = !_selectMode;
+                        if (!_selectMode) _selectedIds.clear();
+                      }),
+                      tooltip: _selectMode ? 'Exit select mode' : 'Select users',
+                    ),
+                    AdminIconButton(
+                      icon: Icons.refresh_outlined,
+                      onPressed: _loadUsers,
+                      tooltip: 'Refresh',
+                    ),
+                    // State filter
+                    AdminFilterDropdown<String>(
+                      value: _stateFilter,
+                      items: [
+                        DropdownMenuItem(value: 'all', child: Text(context.tr('all_status'))),
+                        DropdownMenuItem(value: 'active', child: Text(context.tr('active'))),
+                        DropdownMenuItem(value: 'pending_accept', child: Text(context.tr('pending_accept'))),
+                        DropdownMenuItem(value: 'frozen', child: Text(context.tr('frozen'))),
+                      ],
+                      onChanged: (v) => setState(() => _stateFilter = v ?? 'all'),
+                    ),
+                    // Sort by
+                    AdminFilterDropdown<String>(
+                      value: _sortBy,
+                      items: [
+                        DropdownMenuItem(value: 'name', child: Text(context.tr('sort_by_name'))),
+                        DropdownMenuItem(value: 'handle', child: Text(context.tr('sort_by_handle'))),
+                        DropdownMenuItem(value: 'balance', child: Text(context.tr('sort_by_balance'))),
+                      ],
+                      onChanged: (v) => setState(() => _sortBy = v ?? 'name'),
+                    ),
+                    // Search
+                    AdminSearchField(
+                      controller: _searchController,
+                      hintText: '${context.tr('search_users')}...',
+                      onChanged: (_) => setState(() {}),
+                      width: 250,
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    // Select mode toggle
+                    AdminIconButton(
+                      icon: _selectMode ? Icons.check_box : Icons.check_box_outline_blank,
+                      onPressed: () => setState(() {
+                        _selectMode = !_selectMode;
+                        if (!_selectMode) _selectedIds.clear();
+                      }),
+                      tooltip: _selectMode ? 'Exit select mode' : 'Select users',
+                    ),
+                    const SizedBox(width: AdminButtonConstants.spacing),
+                    AdminIconButton(
+                      icon: Icons.refresh_outlined,
+                      onPressed: _loadUsers,
+                      tooltip: 'Refresh',
+                    ),
+                    const SizedBox(width: 16),
+                    // State filter
+                    AdminFilterDropdown<String>(
+                      value: _stateFilter,
+                      items: [
+                        DropdownMenuItem(value: 'all', child: Text(context.tr('all_status'))),
+                        DropdownMenuItem(value: 'active', child: Text(context.tr('active'))),
+                        DropdownMenuItem(value: 'pending_accept', child: Text(context.tr('pending_accept'))),
+                        DropdownMenuItem(value: 'frozen', child: Text(context.tr('frozen'))),
+                      ],
+                      onChanged: (v) => setState(() => _stateFilter = v ?? 'all'),
+                    ),
+                    const SizedBox(width: 12),
+                    // Sort by
+                    AdminFilterDropdown<String>(
+                      value: _sortBy,
+                      items: [
+                        DropdownMenuItem(value: 'name', child: Text(context.tr('sort_by_name'))),
+                        DropdownMenuItem(value: 'handle', child: Text(context.tr('sort_by_handle'))),
+                        DropdownMenuItem(value: 'balance', child: Text(context.tr('sort_by_balance'))),
+                      ],
+                      onChanged: (v) => setState(() => _sortBy = v ?? 'name'),
+                    ),
+                    const Spacer(),
+                    // Search
+                    AdminSearchField(
+                      controller: _searchController,
+                      hintText: '${context.tr('search_users')}...',
+                      onChanged: (_) => setState(() {}),
+                      width: 250,
+                    ),
+                  ],
+                ),
           const SizedBox(height: 8),
           Text(
             context.tr('users_found').replaceAll('{count}', users.length.toString()),
@@ -714,198 +798,216 @@ class _UsersScreenState extends State<UsersScreen> {
           ),
           const SizedBox(height: 16),
           
-          // Table header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF9FAFB),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            ),
-            child: Row(
-              children: [
-                if (_selectMode) const SizedBox(width: 48),
-                Expanded(flex: 2, child: Text(context.tr('user_management'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
-                Expanded(flex: 2, child: Text(context.tr('handle'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
-                Expanded(flex: 2, child: Text(context.tr('email'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
-                Expanded(flex: 1, child: Text(context.tr('balance'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
-                Expanded(flex: 1, child: Text(context.tr('status'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
-                SizedBox(width: 100, child: Text(context.tr('actions'), style: TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF6B7280), fontSize: 12))),
-              ],
-            ),
-          ),
-
-          
-          // Table body
+          // Table Layout with horizontal scroll on mobile
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-              ),
-              child: users.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.people_outline, size: 48, color: secondaryColor),
-                          const SizedBox(height: 12),
-                          Text(context.tr('no_users_found'), style: TextStyle(color: secondaryColor)),
-                        ],
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: users.length,
-                      separatorBuilder: (_, _) => Divider(height: 1, color: isDark ? Colors.white10 : AdminColors.lightBorder),
-                      itemBuilder: (context, index) {
-                        final user = users[index];
-                        final isActive = user.state.toLowerCase() == 'active';
-                        final isPending = user.state.toLowerCase() == 'pending_accept';
-                        final isSelected = _selectedUser?.id == user.id;
-                        
-                        return Column(
-                          children: [
-                            InkWell(
-                              onTap: () => _selectMode ? _toggleUserSelection(user.id) : _openUserDetail(user),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                                color: isSelected 
-                                    ? (isDark ? Colors.orange.withValues(alpha: 0.1) : const Color(0xFFFFF7ED))
-                                    : _selectedIds.contains(user.id)
-                                        ? (isDark ? AdminColors.accentEnd.withValues(alpha: 0.1) : const Color(0xFFF0FDF4))
-                                        : null,
-                                child: Row(
-                                  children: [
-                                    if (_selectMode)
-                                      Padding(
-                                        padding: const EdgeInsets.only(right: 12),
-                                        child: Checkbox(
-                                          value: _selectedIds.contains(user.id),
-                                          onChanged: (_) => _toggleUserSelection(user.id),
-                                          activeColor: AdminColors.accentEnd,
-                                        ),
-                                      ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Row(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const double minTableWidth = 900;
+                final double tableWidth = constraints.maxWidth < minTableWidth ? minTableWidth : constraints.maxWidth;
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: tableWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Table header
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF9FAFB),
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                          ),
+                          child: Row(
+                            children: [
+                              if (_selectMode) const SizedBox(width: 48),
+                              Expanded(flex: 2, child: Text(context.tr('user_management'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
+                              Expanded(flex: 2, child: Text(context.tr('handle'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
+                              Expanded(flex: 2, child: Text(context.tr('email'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
+                              Expanded(flex: 1, child: Text(context.tr('balance'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
+                              Expanded(flex: 1, child: Text(context.tr('status'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
+                              SizedBox(width: 130, child: Text(context.tr('actions'), style: TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF6B7280), fontSize: 12))),
+                            ],
+                          ),
+                        ),
+                        // Table body
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).cardColor,
+                              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+                            ),
+                            child: users.isEmpty
+                                ? Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.people_outline, size: 48, color: secondaryColor),
+                                        const SizedBox(height: 12),
+                                        Text(context.tr('no_users_found'), style: TextStyle(color: secondaryColor)),
+                                      ],
+                                    ),
+                                  )
+                                : ListView.separated(
+                                    itemCount: users.length,
+                                    separatorBuilder: (_, _) => Divider(height: 1, color: isDark ? Colors.white10 : AdminColors.lightBorder),
+                                    itemBuilder: (context, index) {
+                                      final user = users[index];
+                                      final isActive = user.state.toLowerCase() == 'active';
+                                      final isPending = user.state.toLowerCase() == 'pending_accept';
+                                      final isSelected = _selectedUser?.id == user.id;
+                                      
+                                      return Column(
                                         children: [
-                                          CircleAvatar(
-                                            radius: 18,
-                                            backgroundColor: AdminColors.accentEnd.withValues(alpha: 0.15),
-                                            child: Text(
-                                              user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                                              style: const TextStyle(color: AdminColors.accentEnd, fontWeight: FontWeight.w600),
+                                          InkWell(
+                                            onTap: () => _selectMode ? _toggleUserSelection(user.id) : _openUserDetail(user),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                                              color: isSelected 
+                                                  ? (isDark ? Colors.orange.withValues(alpha: 0.1) : const Color(0xFFFFF7ED))
+                                                  : _selectedIds.contains(user.id)
+                                                      ? (isDark ? AdminColors.accentEnd.withValues(alpha: 0.1) : const Color(0xFFF0FDF4))
+                                                      : null,
+                                              child: Row(
+                                                children: [
+                                                  if (_selectMode)
+                                                    Padding(
+                                                      padding: const EdgeInsets.only(right: 12),
+                                                      child: Checkbox(
+                                                        value: _selectedIds.contains(user.id),
+                                                        onChanged: (_) => _toggleUserSelection(user.id),
+                                                        activeColor: AdminColors.accentEnd,
+                                                      ),
+                                                    ),
+                                                  Expanded(
+                                                    flex: 2,
+                                                    child: Row(
+                                                      children: [
+                                                        CircleAvatar(
+                                                          radius: 18,
+                                                          backgroundColor: AdminColors.accentEnd.withValues(alpha: 0.15),
+                                                          child: Text(
+                                                            user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
+                                                            style: const TextStyle(color: AdminColors.accentEnd, fontWeight: FontWeight.w600),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 12),
+                                                        Expanded(
+                                                          child: Text(
+                                                            user.name,
+                                                            style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
+                                                            overflow: TextOverflow.ellipsis,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  Expanded(
+                                                    flex: 2,
+                                                    child: Text(user.handle, style: TextStyle(color: secondaryColor)),
+                                                  ),
+                                                  Expanded(
+                                                    flex: 2,
+                                                    child: Text(
+                                                      user.email ?? '-',
+                                                      style: TextStyle(color: secondaryColor),
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  Expanded(
+                                                    flex: 1,
+                                                    child: Text(
+                                                      user.balance,
+                                                      style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
+                                                    ),
+                                                  ),
+                                                  Expanded(
+                                                    flex: 1,
+                                                    child: Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                      decoration: BoxDecoration(
+                                                        color: (isPending ? Colors.purple : isActive ? Colors.green : Colors.orange).withValues(alpha: 0.12),
+                                                        borderRadius: BorderRadius.circular(20),
+                                                      ),
+                                                      child: Text(
+                                                        isPending ? context.tr('pending_accept') : user.state,
+                                                        style: TextStyle(
+                                                          color: isPending ? Colors.purple : isActive ? Colors.green : Colors.orange,
+                                                          fontWeight: FontWeight.w600,
+                                                          fontSize: 12,
+                                                        ),
+                                                        textAlign: TextAlign.center,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  SizedBox(
+                                                    width: 130,
+                                                    child: Row(
+                                                      mainAxisAlignment: MainAxisAlignment.end,
+                                                      children: [
+                                                        if (!isPending)
+                                                          IconButton(
+                                                            icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
+                                                            onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
+                                                            tooltip: 'Edit User',
+                                                          ),
+                                                        if (isPending)
+                                                          IconButton(
+                                                            icon: const Icon(Icons.cancel_outlined, size: 18, color: Colors.orange),
+                                                            onPressed: () => _cancelInvitation(user),
+                                                            tooltip: 'Cancel Invitation',
+                                                          )
+                                                        else
+                                                          IconButton(
+                                                            icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                                            onPressed: () => _deleteUser(user),
+                                                            tooltip: 'Delete User',
+                                                          ),
+                                                        Icon(
+                                                          isSelected ? Icons.expand_less : Icons.expand_more,
+                                                          color: secondaryColor,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Text(
-                                              user.name,
-                                              style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
+                                          AnimatedSwitcher(
+                                            duration: const Duration(milliseconds: 250),
+                                            child: isSelected
+                                                ? _InlineUserDetail(
+                                                    key: ValueKey('detail-${user.id}'),
+                                                    user: user,
+                                                    detail: _selectedDetail,
+                                                    loading: _detailLoading && _selectedDetail == null,
+                                                    onToggleState: () async {
+                                                      final isActive = user.state.toLowerCase() == 'active';
+                                                      final newState = isActive ? 'frozen' : 'active';
+                                                      final messenger = ScaffoldMessenger.of(context);
+                                                      try {
+                                                        await AdminApi.instance.updateUser(user.id, {'state': newState});
+                                                        if (mounted) _updateUserState(user.id, isActive ? 'Frozen' : 'Active');
+                                                      } catch (e) {
+                                                        if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed to update state: $e'), backgroundColor: Colors.red));
+                                                      }
+                                                    },
+                                                    onEdit: () => _showEditUserDialog(user, _selectedDetail),
+                                                  )
+                                                : const SizedBox.shrink(),
                                           ),
                                         ],
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(user.handle, style: TextStyle(color: secondaryColor)),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        user.email ?? '-',
-                                        style: TextStyle(color: secondaryColor),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 1,
-                                      child: Text(
-                                        user.balance,
-                                        style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 1,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: (isPending ? Colors.purple : isActive ? Colors.green : Colors.orange).withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          isPending ? context.tr('pending_accept') : user.state,
-                                          style: TextStyle(
-                                            color: isPending ? Colors.purple : isActive ? Colors.green : Colors.orange,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 12,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 130,
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.end,
-                                        children: [
-                                          if (!isPending)
-                                            IconButton(
-                                              icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
-                                              onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
-                                              tooltip: 'Edit User',
-                                            ),
-                                          if (isPending)
-                                            IconButton(
-                                              icon: const Icon(Icons.cancel_outlined, size: 18, color: Colors.orange),
-                                              onPressed: () => _cancelInvitation(user),
-                                              tooltip: 'Cancel Invitation',
-                                            )
-                                          else
-                                            IconButton(
-                                              icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                                              onPressed: () => _deleteUser(user),
-                                              tooltip: 'Delete User',
-                                            ),
-                                          Icon(
-                                            isSelected ? Icons.expand_less : Icons.expand_more,
-                                            color: secondaryColor,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 250),
-                              child: isSelected
-                                  ? _InlineUserDetail(
-                                      key: ValueKey('detail-${user.id}'),
-                                      user: user,
-                                      detail: _selectedDetail,
-                                      loading: _detailLoading && _selectedDetail == null,
-                                      onToggleState: () async {
-                                        final isActive = user.state.toLowerCase() == 'active';
-                                        final newState = isActive ? 'frozen' : 'active';
-                                        final messenger = ScaffoldMessenger.of(context);
-                                        try {
-                                          await AdminApi.instance.updateUser(user.id, {'state': newState});
-                                          if (mounted) _updateUserState(user.id, isActive ? 'Frozen' : 'Active');
-                                        } catch (e) {
-                                          if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed to update state: $e'), backgroundColor: Colors.red));
-                                        }
-                                      },
-                                      onEdit: () => _showEditUserDialog(user, _selectedDetail),
-                                    )
-                                  : const SizedBox.shrink(),
-                            ),
-                          ],
-                        );
-                      },
+                                      );
+                                    },
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                );
+              },
             ),
           ),
         ],
