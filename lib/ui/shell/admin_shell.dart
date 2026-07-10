@@ -9,6 +9,7 @@ import '../../services/admin_api.dart';
 import '../../services/localization_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/payments_screen.dart';
 
@@ -32,6 +33,7 @@ class AdminShell extends StatefulWidget {
 
 class _AdminShellState extends State<AdminShell> {
   int _index = 0;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   // Nudge notification polling
   Timer? _nudgeTimer;
@@ -199,156 +201,164 @@ class _AdminShellState extends State<AdminShell> {
         .toList();
   }
 
+  void _selectNav(int index) {
+    setState(() => _index = index);
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Widget _buildExpandedSidebar(List<_NavItem> destinations, bool isDark) {
+    return Container(
+      width: 220,
+      color: isDark ? const Color(0xFF1a2332) : const Color(0xFFF5F7FA),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/images/bigk_logo.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr('admin'),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: isDark
+                              ? Colors.white
+                              : AdminColors.lightTextPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        context.tr('admin_console'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? Colors.white54
+                              : AdminColors.lightTextSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: isDark ? Colors.white10 : Colors.black12),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  _buildNavItem(i, isDark, destinations),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompactRail(List<_NavItem> destinations, bool isDark) {
+    return Container(
+      width: 72,
+      color: isDark ? const Color(0xFF1a2332) : const Color(0xFFF5F7FA),
+      child: Column(
+        children: [
+          const SizedBox(height: 16),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                'assets/images/bigk_logo.png',
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: ListView(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  _buildCompactNavItem(i, isDark, destinations),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final bool useRail = constraints.maxWidth > 960;
-        return Scaffold(
-          body: Row(
-            children: [
-              if (useRail)
-                Builder(
-                  builder: (context) {
-                    final destinations = _getDestinations(context);
-                    final isDark = Theme.of(context).brightness == Brightness.dark;
-                    return Container(
-                      width: 220,
-                      // Sidebar with contrast color (slightly lighter/different than main content)
-                      color: isDark 
-                          ? const Color(0xFF1a2332) // Darker blue-grey for sidebar
-                          : const Color(0xFFF5F7FA), // Light grey for light mode
-                      child: Column(
-                        children: [
-                          // Logo header with admin branding
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Image.asset('assets/images/bigk_logo.png', fit: BoxFit.cover),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        context.tr('admin'),
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold, 
-                                          fontSize: 14,
-                                          color: isDark ? Colors.white : AdminColors.lightTextPrimary,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      Text(
-                                        context.tr('admin_console'),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Divider(height: 1, color: isDark ? Colors.white10 : Colors.black12),
-                          
-                          // Navigation items with full row highlighting
-                          Expanded(
-                            child: ListView(
-                              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                              children: [
-                                for (var i = 0; i < destinations.length; i++)
-                                  _buildNavItem(i, isDark, destinations),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                )
-              else
-                Builder(
-                  builder: (context) {
-                    final destinations = _getDestinations(context);
-                    final isDark = Theme.of(context).brightness == Brightness.dark;
-                    return Container(
-                      width: 72,
-                      color: isDark 
-                          ? const Color(0xFF1a2332) 
-                          : const Color(0xFFF5F7FA),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 16),
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.asset('assets/images/bigk_logo.png', fit: BoxFit.cover),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          for (var i = 0; i < destinations.length; i++)
-                            _buildCompactNavItem(i, isDark, destinations),
-                        ],
-                      ),
-                    );
-                  }
-                ),
-              Expanded(
-                child: Column(
-                  children: [
-                    _TopBar(
-                      onSearch: (value) {},
-                      onLogout: widget.onLogout,
-                      notificationCount: _unreadNudgeCount,
-                      onOpenNotifications: _openAlertCenter,
-                      bellIconKey: _bellIconKey,
-                    ),
-                    Expanded(child: _buildPage(_index)),
-                  ],
-                ),
+    final destinations = _getDestinations(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final useDrawer = context.useDrawerNav;
+    final useExpanded = context.useExpandedSidebar;
+
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: useDrawer
+          ? Drawer(
+              width: 280,
+              backgroundColor:
+                  isDark ? const Color(0xFF1a2332) : const Color(0xFFF5F7FA),
+              child: SafeArea(
+                child: _buildExpandedSidebar(destinations, isDark),
               ),
-            ],
-          ),
-          bottomNavigationBar: useRail
-              ? null
-              : Builder(
-                  builder: (context) {
-                    final destinations = _getDestinations(context);
-                    return NavigationBar(
-                      selectedIndex: _index,
-                      onDestinationSelected: (value) => setState(() => _index = value),
-                      destinations: [
-                        for (final destination in destinations)
-                          NavigationDestination(
-                            icon: Icon(destination.icon),
-                            label: destination.label,
-                          ),
-                      ],
-                    );
-                  }
+            )
+          : null,
+      body: Row(
+        children: [
+          if (!useDrawer)
+            useExpanded
+                ? _buildExpandedSidebar(destinations, isDark)
+                : _buildCompactRail(destinations, isDark),
+          Expanded(
+            child: Column(
+              children: [
+                _TopBar(
+                  onSearch: (value) {},
+                  onLogout: widget.onLogout,
+                  notificationCount: _unreadNudgeCount,
+                  onOpenNotifications: _openAlertCenter,
+                  bellIconKey: _bellIconKey,
+                  onMenuPressed: useDrawer
+                      ? () => _scaffoldKey.currentState?.openDrawer()
+                      : null,
+                  compact: context.isMobile,
                 ),
-        );
-      },
+                Expanded(child: _buildPage(_index)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -359,13 +369,13 @@ class _AdminShellState extends State<AdminShell> {
     
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color: isSelected
-            ? AdminColors.primaryBlue.withValues(alpha: 0.15)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: () => setState(() => _index = index),
+        child: Material(
+          color: isSelected
+              ? AdminColors.primaryBlue.withValues(alpha: 0.15)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+          onTap: () => _selectNav(index),
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -415,7 +425,7 @@ class _AdminShellState extends State<AdminShell> {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
-            onTap: () => setState(() => _index = index),
+            onTap: () => _selectNav(index),
             borderRadius: BorderRadius.circular(10),
             child: Container(
               padding: const EdgeInsets.all(12),
@@ -503,6 +513,8 @@ class _TopBar extends StatelessWidget {
     required this.notificationCount,
     required this.bellIconKey,
     this.onLogout,
+    this.onMenuPressed,
+    this.compact = false,
   });
 
   final ValueChanged<String> onSearch;
@@ -510,6 +522,8 @@ class _TopBar extends StatelessWidget {
   final int notificationCount;
   final GlobalKey bellIconKey;
   final VoidCallback? onLogout;
+  final VoidCallback? onMenuPressed;
+  final bool compact;
 
   IconData _themeIconForMode(ThemeMode mode) {
     return switch (mode) {
@@ -534,28 +548,46 @@ class _TopBar extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     
     return Container(
-      height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      height: compact ? 60 : 72,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 24),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: isDark ? Colors.white.withValues(alpha: 0.05) : AdminColors.lightBorder)),
       ),
       child: Row(
         children: [
-          Text(
-            context.tr('admin_console'),
-            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: TextField(
-              onChanged: onSearch,
-              decoration: InputDecoration(
-                hintText: context.tr('search'),
-                prefixIcon: const Icon(Icons.search),
+          if (onMenuPressed != null) ...[
+            IconButton(
+              tooltip: 'Menu',
+              onPressed: onMenuPressed,
+              icon: const Icon(Icons.menu),
+            ),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              context.tr('admin_console'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: compact ? 16 : null,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 16),
+          SizedBox(width: compact ? 8 : 24),
+          if (!compact)
+            Expanded(
+              child: TextField(
+                onChanged: onSearch,
+                decoration: InputDecoration(
+                  hintText: context.tr('search'),
+                  prefixIcon: const Icon(Icons.search),
+                ),
+              ),
+            )
+          else
+            const Spacer(),
+          SizedBox(width: compact ? 4 : 16),
           // Language toggle
           Container(
             decoration: BoxDecoration(

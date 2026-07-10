@@ -5,6 +5,7 @@ import '../../data/mock_admin_data.dart';
 import '../../services/admin_api.dart';
 import '../../services/localization_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 import '../widgets/recent_events_list.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -21,25 +22,40 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.of(context).size.width > 1200 ? 32.0 : 20.0;
-    final isWide = MediaQuery.of(context).size.width > 1000;
+    final width = MediaQuery.sizeOf(context).width;
+    final padding = context.pagePadding;
+    final isWide = width > 1000;
+    final isMobile = context.isMobile;
     
     return SingleChildScrollView(
-      padding: EdgeInsets.all(padding),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Stats Cards Row
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: metrics.map((metric) => Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: _EnhancedStatCard(metric: metric),
-                ),
-              )).toList(),
-            ),
+          // Stats Cards — wrap on narrow screens
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth < 600
+                  ? 1
+                  : constraints.maxWidth < 900
+                      ? 2
+                      : metrics.length.clamp(1, 4);
+              final gap = 16.0;
+              final cardWidth =
+                  (constraints.maxWidth - gap * (cols - 1)) / cols;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: metrics
+                    .map(
+                      (metric) => SizedBox(
+                        width: cardWidth,
+                        child: _EnhancedStatCard(metric: metric),
+                      ),
+                    )
+                    .toList(),
+              );
+            },
           ),
           const SizedBox(height: 24),
           
@@ -82,42 +98,71 @@ class DashboardScreen extends StatelessWidget {
             icon: Icons.account_balance_wallet_outlined,
           ),
           const SizedBox(height: 16),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          if (isMobile)
+            Column(
               children: [
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.add_circle_outline,
-                    title: context.tr('mint_tokens'),
-                    description: context.tr('mint_description'),
-                    color: const Color(0xFF10B981),
-                    onTap: () => _showMintBurnDialog(context, destroy: false),
-                  ),
+                _ActionCard(
+                  icon: Icons.add_circle_outline,
+                  title: context.tr('mint_tokens'),
+                  description: context.tr('mint_description'),
+                  color: const Color(0xFF10B981),
+                  onTap: () => _showMintBurnDialog(context, destroy: false),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.remove_circle_outline,
-                    title: context.tr('burn_tokens'),
-                    description: context.tr('burn_description'),
-                    color: const Color(0xFFEF4444),
-                    onTap: () => _showMintBurnDialog(context, destroy: true),
-                  ),
+                const SizedBox(height: 12),
+                _ActionCard(
+                  icon: Icons.remove_circle_outline,
+                  title: context.tr('burn_tokens'),
+                  description: context.tr('burn_description'),
+                  color: const Color(0xFFEF4444),
+                  onTap: () => _showMintBurnDialog(context, destroy: true),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.card_giftcard_outlined,
-                    title: context.tr('reward'),
-                    description: context.tr('add_task_description'),
-                    color: const Color(0xFFF59E0B),
-                    onTap: () => _showRewardDialog(context),
-                  ),
+                const SizedBox(height: 12),
+                _ActionCard(
+                  icon: Icons.card_giftcard_outlined,
+                  title: context.tr('reward'),
+                  description: context.tr('add_task_description'),
+                  color: const Color(0xFFF59E0B),
+                  onTap: () => _showRewardDialog(context),
                 ),
               ],
+            )
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _ActionCard(
+                      icon: Icons.add_circle_outline,
+                      title: context.tr('mint_tokens'),
+                      description: context.tr('mint_description'),
+                      color: const Color(0xFF10B981),
+                      onTap: () => _showMintBurnDialog(context, destroy: false),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _ActionCard(
+                      icon: Icons.remove_circle_outline,
+                      title: context.tr('burn_tokens'),
+                      description: context.tr('burn_description'),
+                      color: const Color(0xFFEF4444),
+                      onTap: () => _showMintBurnDialog(context, destroy: true),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _ActionCard(
+                      icon: Icons.card_giftcard_outlined,
+                      title: context.tr('reward'),
+                      description: context.tr('add_task_description'),
+                      color: const Color(0xFFF59E0B),
+                      onTap: () => _showRewardDialog(context),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 32),
           
           // Operational Analytics
