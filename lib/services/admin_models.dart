@@ -136,16 +136,34 @@ class AdminTransactionSummary {
     String counterparty;
     String channel = 'System';
     
+    final rawChannel = json['channel']?.toString();
+    final metaChannel = metadata?['channel']?.toString();
+
     switch (type) {
       case 'mint':
         final metaDesc = metadata?['description']?.toString();
-        if (metaDesc?.contains('Stripe') == true || reference?.startsWith('cs_') == true) {
-          description = 'KCC Coins Purchase via Stripe';
+        final isStripeTopUp = metaDesc?.contains('Stripe') == true ||
+            reference?.startsWith('cs_') == true ||
+            reference?.startsWith('pi_') == true ||
+            (rawChannel?.toLowerCase() == 'stripe') ||
+            (metaChannel?.toLowerCase() == 'stripe') ||
+            metaDesc?.toLowerCase().contains('top-up') == true ||
+            metaDesc?.toLowerCase().contains('topup') == true;
+        final isDuitNow = rawChannel?.toLowerCase() == 'duitnow' ||
+            metaDesc?.toLowerCase().contains('duitnow') == true;
+        if (isStripeTopUp) {
+          description = metaDesc ?? 'KCC Coins Purchase via Stripe';
           channel = 'Stripe';
           counterparty = toWalletName ?? 'User';
+        } else if (isDuitNow) {
+          description = metaDesc ?? 'KCC Coins Top-up via DuitNow';
+          channel = 'DuitNow';
+          counterparty = toWalletName ?? 'User';
         } else {
-          description = metaDesc ?? 'KCC Coins Top-up';
-          channel = 'System';
+          description = metaDesc ?? 'KCC Coins Mint';
+          channel = rawChannel != null && rawChannel.isNotEmpty
+              ? (rawChannel[0].toUpperCase() + rawChannel.substring(1))
+              : 'System';
           counterparty = toWalletName ?? 'User';
         }
         break;
@@ -773,8 +791,9 @@ class UserActivityEntry {
   static String _formatTransactionType(String type, bool isCredit) {
     switch (type) {
       case 'mint':
-        return 'Mint via Stripe';
+        return 'Top-up';
       case 'spend':
+      case 'redemption':
         return 'Mall purchase';
       case 'reward':
         return 'Task reward';
@@ -785,7 +804,13 @@ class UserActivityEntry {
       case 'adjustment':
         return 'Manual adjustment';
       default:
-        return type;
+        if (type.isEmpty || type == 'unknown') return 'Transaction';
+        return type
+            .split('_')
+            .map((w) => w.isEmpty
+                ? w
+                : '${w[0].toUpperCase()}${w.substring(1)}')
+            .join(' ');
     }
   }
 

@@ -735,14 +735,38 @@ class AdminApi {
         final json = item as Map<String, dynamic>;
         final type = json['type'] as String? ?? 'unknown';
         final amount = json['amount'] as String? ?? '0';
-        final channel = json['channel'] as String? ?? 'Unknown';
-        final externalId = json['external_id'] as String? ?? 'N/A';
+        final metadata = json['metadata'] is Map
+            ? Map<String, dynamic>.from(json['metadata'] as Map)
+            : null;
+        final description = metadata?['description']?.toString();
+        final reference = json['reference']?.toString() ??
+            metadata?['reference']?.toString();
+        final channel = _resolveChannel(
+          json['channel'] as String?,
+          type: type,
+          description: description,
+          reference: reference,
+          metadata: metadata,
+        );
+        final postedAt = json['posted_at']?.toString() ??
+            json['created_at']?.toString();
+        DateTime? timestamp;
+        if (postedAt != null) {
+          timestamp = DateTime.tryParse(postedAt);
+        }
+        final timeLabel = _formatEventTime(timestamp);
 
         return RecentLedgerEvent(
-          title: _formatTransactionType(type),
-          subtitle: '$channel · $externalId',
+          title: _formatTransactionType(
+            type,
+            channel: channel,
+            description: description,
+            reference: reference,
+          ),
+          subtitle: '$channel · $timeLabel',
           amount: '${amount} KCC Coins',
           type: type,
+          timestamp: timestamp,
         );
       }).toList();
 
@@ -758,21 +782,118 @@ class AdminApi {
     }
   }
 
-  static String _formatTransactionType(String type) {
+  static String _formatTransactionType(
+    String type, {
+    String? channel,
+    String? description,
+    String? reference,
+  }) {
+    final ch = (channel ?? '').toLowerCase();
+    final desc = (description ?? '').toLowerCase();
+    final ref = reference ?? '';
+    final isTopUp = ch == 'stripe' ||
+        ch == 'duitnow' ||
+        desc.contains('top-up') ||
+        desc.contains('topup') ||
+        desc.contains('stripe') ||
+        ref.startsWith('cs_') ||
+        ref.startsWith('pi_');
+
     switch (type) {
       case 'mint':
+        if (isTopUp) return 'Top-up';
         return 'Mint Transaction';
       case 'spend':
-        return 'Spend Transaction';
+      case 'redemption':
+        return 'Mall Purchase';
       case 'reward':
         return 'Reward Payout';
       case 'transfer':
         return 'Wallet Transfer';
+      case 'burn':
+        return 'Burn';
       case 'adjustment':
         return 'Manual Adjustment';
       default:
-        return type;
+        if (type.isEmpty || type == 'unknown') return 'Transaction';
+        return type
+            .split('_')
+            .map((w) => w.isEmpty
+                ? w
+                : '${w[0].toUpperCase()}${w.substring(1)}')
+            .join(' ');
     }
+  }
+
+  static String _resolveChannel(
+    String? raw, {
+    required String type,
+    String? description,
+    String? reference,
+    Map<String, dynamic>? metadata,
+  }) {
+    final fromMeta = metadata?['channel']?.toString();
+    final value = (raw != null && raw.isNotEmpty && raw.toLowerCase() != 'unknown')
+        ? raw
+        : (fromMeta != null && fromMeta.isNotEmpty ? fromMeta : null);
+
+    if (value != null && value.isNotEmpty) {
+      return _capitalizeChannel(value);
+    }
+
+    final desc = (description ?? '').toLowerCase();
+    final ref = reference ?? '';
+    if (desc.contains('stripe') ||
+        ref.startsWith('cs_') ||
+        ref.startsWith('pi_') ||
+        desc.contains('top-up') ||
+        desc.contains('topup')) {
+      return 'Stripe';
+    }
+    if (desc.contains('duitnow')) return 'DuitNow';
+
+    switch (type) {
+      case 'mint':
+        return 'System';
+      case 'reward':
+        return 'Rewards';
+      case 'transfer':
+        return 'P2P';
+      case 'spend':
+      case 'redemption':
+        return 'Mall';
+      default:
+        return type.isNotEmpty && type != 'unknown'
+            ? _capitalizeChannel(type)
+            : 'System';
+    }
+  }
+
+  static String _capitalizeChannel(String value) {
+    if (value.isEmpty) return value;
+    final lower = value.toLowerCase();
+    if (lower == 'stripe') return 'Stripe';
+    if (lower == 'duitnow') return 'DuitNow';
+    if (lower == 'p2p') return 'P2P';
+    return '${value[0].toUpperCase()}${value.substring(1)}';
+  }
+
+  static String _formatEventTime(DateTime? timestamp) {
+    if (timestamp == null) return '—';
+    final local = timestamp.toLocal();
+    final now = DateTime.now();
+    final diff = now.difference(local);
+    if (diff.inMinutes < 1) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final h = local.hour.toString().padLeft(2, '0');
+    final m = local.minute.toString().padLeft(2, '0');
+    return '${local.day} ${months[local.month - 1]} ${local.year}, $h:$m';
   }
 
   // Treasury Statistics

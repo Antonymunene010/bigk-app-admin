@@ -24,12 +24,14 @@ class RecentLedgerEvent {
     required this.subtitle,
     required this.amount,
     required this.type,
+    this.timestamp,
   });
 
   final String title;
   final String subtitle;
   final String amount;
   final String type; // mint, spend, reward, adjustment
+  final DateTime? timestamp;
 }
 
 class MockAdminData {

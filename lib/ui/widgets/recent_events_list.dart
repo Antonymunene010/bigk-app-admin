@@ -49,7 +49,10 @@ class RecentEventsList extends StatelessWidget {
               child: Icon(Icons.bolt, color: badgeColor),
             ),
             title: Text(event.title),
-            subtitle: Text(event.subtitle, style: theme.textTheme.bodySmall?.copyWith(color: secondaryColor)),
+            subtitle: Text(
+              event.subtitle,
+              style: theme.textTheme.bodySmall?.copyWith(color: secondaryColor),
+            ),
             trailing: Text(
               event.amount,
               style: theme.textTheme.bodyMedium?.copyWith(
