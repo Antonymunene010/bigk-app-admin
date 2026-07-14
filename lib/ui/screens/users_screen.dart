@@ -319,25 +319,38 @@ class _UsersScreenState extends State<UsersScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: cards,
+          Row(
+            children: [
+              Expanded(child: cards[0]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[1]),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: cards[2]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[3]),
+            ],
           ),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          Row(
             children: [
-              AdminSecondaryButton(
-                onPressed: () => _exportUsersCsv(),
-                icon: Icons.download_outlined,
-                label: context.tr('export'),
+              Expanded(
+                child: AdminSecondaryButton(
+                  onPressed: () => _exportUsersCsv(),
+                  icon: Icons.download_outlined,
+                  label: context.tr('export'),
+                ),
               ),
-              AdminPrimaryButton(
-                onPressed: () => _showInviteUserDialog(),
-                icon: Icons.person_add_outlined,
-                label: context.tr('invite_user'),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AdminPrimaryButton(
+                  onPressed: () => _showInviteUserDialog(),
+                  icon: Icons.person_add_outlined,
+                  label: context.tr('invite_user'),
+                ),
               ),
             ],
           ),
@@ -693,52 +706,60 @@ class _UsersScreenState extends State<UsersScreen> {
           
           // Header with filters
           isMobile
-              ? Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Select mode toggle
-                    AdminIconButton(
-                      icon: _selectMode ? Icons.check_box : Icons.check_box_outline_blank,
-                      onPressed: () => setState(() {
-                        _selectMode = !_selectMode;
-                        if (!_selectMode) _selectedIds.clear();
-                      }),
-                      tooltip: _selectMode ? 'Exit select mode' : 'Select users',
-                    ),
-                    AdminIconButton(
-                      icon: Icons.refresh_outlined,
-                      onPressed: _loadUsers,
-                      tooltip: 'Refresh',
-                    ),
-                    // State filter
-                    AdminFilterDropdown<String>(
-                      value: _stateFilter,
-                      items: [
-                        DropdownMenuItem(value: 'all', child: Text(context.tr('all_status'))),
-                        DropdownMenuItem(value: 'active', child: Text(context.tr('active'))),
-                        DropdownMenuItem(value: 'pending_accept', child: Text(context.tr('pending_accept'))),
-                        DropdownMenuItem(value: 'frozen', child: Text(context.tr('frozen'))),
+                    Row(
+                      children: [
+                        AdminIconButton(
+                          icon: _selectMode ? Icons.check_box : Icons.check_box_outline_blank,
+                          onPressed: () => setState(() {
+                            _selectMode = !_selectMode;
+                            if (!_selectMode) _selectedIds.clear();
+                          }),
+                          tooltip: _selectMode ? 'Exit select mode' : 'Select users',
+                        ),
+                        const SizedBox(width: 8),
+                        AdminIconButton(
+                          icon: Icons.refresh_outlined,
+                          onPressed: _loadUsers,
+                          tooltip: 'Refresh',
+                        ),
+                        const Spacer(),
+                        AdminFilterDropdown<String>(
+                          value: _stateFilter,
+                          items: [
+                            DropdownMenuItem(value: 'all', child: Text(context.tr('all_status'))),
+                            DropdownMenuItem(value: 'active', child: Text(context.tr('active'))),
+                            DropdownMenuItem(value: 'pending_accept', child: Text(context.tr('pending_accept'))),
+                            DropdownMenuItem(value: 'frozen', child: Text(context.tr('frozen'))),
+                          ],
+                          onChanged: (v) => setState(() => _stateFilter = v ?? 'all'),
+                        ),
                       ],
-                      onChanged: (v) => setState(() => _stateFilter = v ?? 'all'),
                     ),
-                    // Sort by
-                    AdminFilterDropdown<String>(
-                      value: _sortBy,
-                      items: [
-                        DropdownMenuItem(value: 'name', child: Text(context.tr('sort_by_name'))),
-                        DropdownMenuItem(value: 'handle', child: Text(context.tr('sort_by_handle'))),
-                        DropdownMenuItem(value: 'balance', child: Text(context.tr('sort_by_balance'))),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AdminFilterDropdown<String>(
+                            value: _sortBy,
+                            items: [
+                              DropdownMenuItem(value: 'name', child: Text(context.tr('sort_by_name'))),
+                              DropdownMenuItem(value: 'handle', child: Text(context.tr('sort_by_handle'))),
+                              DropdownMenuItem(value: 'balance', child: Text(context.tr('sort_by_balance'))),
+                            ],
+                            onChanged: (v) => setState(() => _sortBy = v ?? 'name'),
+                          ),
+                        ),
                       ],
-                      onChanged: (v) => setState(() => _sortBy = v ?? 'name'),
                     ),
-                    // Search
+                    const SizedBox(height: 8),
                     AdminSearchField(
                       controller: _searchController,
                       hintText: '${context.tr('search_users')}...',
                       onChanged: (_) => setState(() {}),
-                      width: 250,
+                      width: double.infinity,
                     ),
                   ],
                 )
@@ -1467,48 +1488,86 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 900;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: EdgeInsets.all(isMobile ? 12 : 16),
       decoration: BoxDecoration(
         color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(10),
+      child: isMobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: color, size: 18),
+                ),
+                const SizedBox(height: 12),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? Colors.white60 : AdminColors.lightTextSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: color, size: 20),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.white60 : AdminColors.lightTextSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white60 : AdminColors.lightTextSecondary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : AdminColors.lightTextPrimary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
