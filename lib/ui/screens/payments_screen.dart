@@ -155,50 +155,52 @@ class _PaymentsScreenState extends State<PaymentsScreen> with SingleTickerProvid
                   
                   // Stats cards
                   isMobile
-                      ? SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 160,
-                                child: _StatsCard(
-                                  title: context.tr('succeeded'),
-                                  count: succeededCount,
-                                  icon: Icons.check_circle_rounded,
-                                  color: const Color(0xFF10B981),
-                                  isSelected: _statusFilter == 'succeeded',
-                                  onTap: () => setState(() => 
-                                      _statusFilter = _statusFilter == 'succeeded' ? null : 'succeeded'),
+                      ? Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _StatsCard(
+                                    title: context.tr('succeeded'),
+                                    count: succeededCount,
+                                    icon: Icons.check_circle_rounded,
+                                    color: const Color(0xFF10B981),
+                                    isSelected: _statusFilter == 'succeeded',
+                                    onTap: () => setState(() => 
+                                        _statusFilter = _statusFilter == 'succeeded' ? null : 'succeeded'),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 16),
-                              SizedBox(
-                                width: 160,
-                                child: _StatsCard(
-                                  title: context.tr('pending_status'),
-                                  count: pendingCount,
-                                  icon: Icons.schedule_rounded,
-                                  color: const Color(0xFFF59E0B),
-                                  isSelected: _statusFilter == 'pending',
-                                  onTap: () => setState(() => 
-                                      _statusFilter = _statusFilter == 'pending' ? null : 'pending'),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _StatsCard(
+                                    title: context.tr('pending_status'),
+                                    count: pendingCount,
+                                    icon: Icons.schedule_rounded,
+                                    color: const Color(0xFFF59E0B),
+                                    isSelected: _statusFilter == 'pending',
+                                    onTap: () => setState(() => 
+                                        _statusFilter = _statusFilter == 'pending' ? null : 'pending'),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 16),
-                              SizedBox(
-                                width: 160,
-                                child: _StatsCard(
-                                  title: context.tr('failed'),
-                                  count: failedCount,
-                                  icon: Icons.error_rounded,
-                                  color: const Color(0xFFEF4444),
-                                  isSelected: _statusFilter == 'failed',
-                                  onTap: () => setState(() => 
-                                      _statusFilter = _statusFilter == 'failed' ? null : 'failed'),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _StatsCard(
+                                    title: context.tr('failed'),
+                                    count: failedCount,
+                                    icon: Icons.error_rounded,
+                                    color: const Color(0xFFEF4444),
+                                    isSelected: _statusFilter == 'failed',
+                                    onTap: () => setState(() => 
+                                        _statusFilter = _statusFilter == 'failed' ? null : 'failed'),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
+                          ],
                         )
                       : Row(
                           children: [
@@ -686,12 +688,13 @@ class _StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 700;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isMobile ? 12 : 20),
         decoration: BoxDecoration(
           color: isSelected ? color.withValues(alpha: 0.15) : Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
@@ -700,21 +703,32 @@ class _StatsCard extends StatelessWidget {
             width: 2,
           ),
         ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
+        child: isMobile
+            ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(icon, color: color, size: 18),
+                      ),
+                      const Spacer(),
+                      Text(
+                        count.toString(),
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   Builder(
                     builder: (ctx) {
                       final isDark = Theme.of(ctx).brightness == Brightness.dark;
@@ -722,25 +736,56 @@ class _StatsCard extends StatelessWidget {
                         title,
                         style: TextStyle(
                           color: isDark ? Colors.white.withValues(alpha: 0.7) : AdminColors.lightTextSecondary,
-                          fontSize: 13,
+                          fontSize: 12,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       );
                     },
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    count.toString(),
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
+                ],
+              )
+            : Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 22),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Builder(
+                          builder: (ctx) {
+                            final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                            return Text(
+                              title,
+                              style: TextStyle(
+                                color: isDark ? Colors.white.withValues(alpha: 0.7) : AdminColors.lightTextSecondary,
+                                fontSize: 13,
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          count.toString(),
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

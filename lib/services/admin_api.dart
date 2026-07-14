@@ -764,7 +764,7 @@ class AdminApi {
             reference: reference,
           ),
           subtitle: '$channel · $timeLabel',
-          amount: '${amount} KCC Coins',
+          amount: '${formatKccCoins(amount)} KCC Coins',
           type: type,
           timestamp: timestamp,
         );
