@@ -11,6 +11,25 @@ double parseDouble(dynamic value) {
   return 0.0;
 }
 
+String formatKccCoins(dynamic value) {
+  if (value == null) return '0';
+  double parsedValue = 0.0;
+  if (value is num) {
+    parsedValue = value.toDouble();
+  } else if (value is String) {
+    final cleanStr = value.replaceAll('KCC Coins', '').replaceAll('K∘', '').trim();
+    parsedValue = double.tryParse(cleanStr) ?? 0.0;
+  }
+  String formatted = parsedValue.toStringAsFixed(4);
+  if (formatted.contains('.')) {
+    formatted = formatted.replaceAll(RegExp(r'0+$'), '');
+    if (formatted.endsWith('.')) {
+      formatted = formatted.substring(0, formatted.length - 1);
+    }
+  }
+  return formatted;
+}
+
 Map<String, dynamic>? parseJsonMap(dynamic value) {
   if (value is Map) return Map<String, dynamic>.from(value);
   return null;
@@ -46,10 +65,10 @@ class AdminUserDetail {
       id: json['id'].toString(),
       name: json['display_name'] as String? ?? 'Unknown',
       handle: json['handle'] as String? ?? '@unknown',
-      balance: '${json['balance'] ?? '0.00'} KCC Coins',
+      balance: '${formatKccCoins(json['balance'])} KCC Coins',
       state: json['state'] as String? ?? 'unknown',
       joinedAt: DateTime.parse(json['created_at'] as String? ?? DateTime.now().toIso8601String()),
-      totalVolume: '${json['total_volume'] ?? '0.00'} KCC Coins lifetime',
+      totalVolume: '${formatKccCoins(json['total_volume'])} KCC Coins lifetime',
       lastActive: _formatLastActive(json['updated_at'] as String?),
       accountStatus: _formatAccountStatus(json['state'] as String?),
       recentActivity: activity,
@@ -113,7 +132,8 @@ class AdminTransactionSummary {
 
   factory AdminTransactionSummary.fromJson(Map<String, dynamic> json) {
     final type = json['type']?.toString() ?? 'unknown';
-    final amount = json['amount']?.toString() ?? '0.00';
+    final rawAmount = json['amount']?.toString() ?? '0.00';
+    final amount = formatKccCoins(rawAmount);
     
     // Safe nested map conversion for minified builds
     Map<String, dynamic>? safeMap(dynamic value) {
@@ -663,7 +683,7 @@ class PaymentIntentSummary {
     return PaymentIntentSummary(
       id: json['external_id'] as String? ?? json['id'].toString(),
       channel: _capitalizeFirst(json['channel'] as String? ?? 'unknown'),
-      amount: '${json['amount'] ?? '0.00'} KCC Coins',
+      amount: '${formatKccCoins(json['amount'])} KCC Coins',
       state: _capitalizeFirst(json['state'] as String? ?? 'pending'),
       updatedAt: DateTime.parse(json['updated_at'] as String? ?? DateTime.now().toIso8601String()),
       userName: user?['name'] as String?,
@@ -755,7 +775,7 @@ class AdminUserSummary {
       id: json['id'].toString(),
       name: json['display_name'] as String? ?? 'Unknown',
       handle: json['handle'] as String? ?? '@unknown',
-      balance: '${json['balance'] ?? '0.00'} KCC Coins',
+      balance: '${formatKccCoins(json['balance'])} KCC Coins',
       state: json['state'] as String? ?? 'unknown',
       email: json['email'] as String?,
     );
@@ -782,7 +802,7 @@ class UserActivityEntry {
     
     return UserActivityEntry(
       label: _formatTransactionType(type, isCredit),
-      amount: '${isCredit ? '+' : '-'}$amount KCC Coins',
+      amount: '${isCredit ? '+' : '-'}${formatKccCoins(amount)} KCC Coins',
       relativeTime: _formatRelativeTime(json['posted_at'] as String? ?? json['created_at'] as String?),
       credit: isCredit,
     );

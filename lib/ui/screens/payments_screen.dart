@@ -767,8 +767,18 @@ class _PaymentCard extends StatelessWidget {
 
     String cleanAmount(String rawAmount, bool short) {
       String cleaned = rawAmount.replaceAll('KCC Coins', short ? 'K∘' : 'KCC Coins');
-      cleaned = cleaned.replaceAllMapped(RegExp(r'(\d+)\.0+(\s|$)'), (m) => '${m[1]}${m[2]}');
-      cleaned = cleaned.replaceAll(RegExp(r'\.00000000'), '');
+      final regExp = RegExp(r'([-+]?\d+\.?\d*)');
+      cleaned = cleaned.replaceAllMapped(regExp, (match) {
+        final val = double.tryParse(match[1]!) ?? 0.0;
+        String formatted = val.toStringAsFixed(4);
+        if (formatted.contains('.')) {
+          formatted = formatted.replaceAll(RegExp(r'0+$'), '');
+          if (formatted.endsWith('.')) {
+            formatted = formatted.substring(0, formatted.length - 1);
+          }
+        }
+        return formatted;
+      });
       return cleaned;
     }
 
