@@ -285,6 +285,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AdminColors.lightTextPrimary;
     final secondaryColor = isDark ? Colors.white54 : AdminColors.lightTextSecondary;
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     return Scaffold(
       backgroundColor: isDark ? AdminColors.darkBackground : AdminColors.lightBackground,
