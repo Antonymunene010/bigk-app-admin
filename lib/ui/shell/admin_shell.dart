@@ -584,6 +584,7 @@ class _AdminShellState extends State<AdminShell> {
               metrics: data['metrics'] as List<AdminMetric>,
               recentEvents: data['recentEvents'] as List<RecentLedgerEvent>,
               operationalStats: data['operationalStats'] as List<OperationalStat>,
+              onViewAllTransactions: () => setState(() => _index = 2),
             );
           },
         );

@@ -14,11 +14,13 @@ class DashboardScreen extends StatelessWidget {
     required this.metrics,
     required this.recentEvents,
     required this.operationalStats,
+    this.onViewAllTransactions,
   });
 
   final List<AdminMetric> metrics;
   final List<RecentLedgerEvent> recentEvents;
   final List<OperationalStat> operationalStats;
+  final VoidCallback? onViewAllTransactions;
 
   @override
   Widget build(BuildContext context) {
@@ -223,12 +225,23 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 32),
           
           // Recent Activity
-          _SectionHeader(
-            title: context.tr('recent_ledger_activity'),
-            icon: Icons.history_outlined,
+          Row(
+            children: [
+              _SectionHeader(
+                title: context.tr('recent_ledger_activity'),
+                icon: Icons.history_outlined,
+              ),
+              const Spacer(),
+              if (onViewAllTransactions != null)
+                IconButton(
+                  icon: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF3B82F6)),
+                  onPressed: onViewAllTransactions,
+                  tooltip: 'View All',
+                ),
+            ],
           ),
           const SizedBox(height: 16),
-          RecentEventsList(events: recentEvents),
+          RecentEventsList(events: recentEvents.take(5).toList()),
         ],
       ),
     );
@@ -403,6 +416,8 @@ class _TransactionChart extends StatelessWidget {
     final borderColor = isDark ? Colors.white.withValues(alpha: 0.05) : AdminColors.lightBorder;
     final gridColor = isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFE2E8F0);
     
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+    
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -412,20 +427,36 @@ class _TransactionChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                context.tr('transaction_volume'),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: textColor,
+          isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr('transaction_volume'),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _ChartPeriodSelector(),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Text(
+                      context.tr('transaction_volume'),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+                    const Spacer(),
+                    _ChartPeriodSelector(),
+                  ],
                 ),
-              ),
-              const Spacer(),
-              _ChartPeriodSelector(),
-            ],
-          ),
           const SizedBox(height: 24),
           SizedBox(
             height: 200,
