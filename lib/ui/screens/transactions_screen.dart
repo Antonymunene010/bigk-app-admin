@@ -123,7 +123,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   tx.description.toLowerCase().contains(query))
               .toList();
           return Padding(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(MediaQuery.of(context).size.width < 600 ? 16 : 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -404,8 +404,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               Text(context.tr('create_manual_transaction')),
             ],
           ),
-          content: SizedBox(
-            width: 400,
+          content: Container(
+            width: MediaQuery.of(context).size.width * 0.95,
+            constraints: const BoxConstraints(maxWidth: 400),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

@@ -310,81 +310,177 @@ class _RewardTasksScreenState extends State<RewardTasksScreen> {
       return true;
     }).toList();
 
+    final bool isMobile = MediaQuery.of(context).size.width < 900;
+
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 12 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              AdminPrimaryButton(
-                onPressed: _showCreateTaskDialog,
-                icon: Icons.add,
-                label: context.tr('add_task'),
-              ),
-              const SizedBox(width: AdminButtonConstants.spacing),
-              AdminPrimaryButton(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => Dialog(
-                      backgroundColor: Theme.of(context).cardColor,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      child: Container(
-                        width: 900,
-                        height: MediaQuery.of(context).size.height * 0.85,
-                        child: const TaskSubmissionsScreen(),
-                      ),
+          isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AdminPrimaryButton(
+                            onPressed: _showCreateTaskDialog,
+                            icon: Icons.add,
+                            label: context.tr('add_task'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: AdminPrimaryButton(
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) => Dialog(
+                                  backgroundColor: Theme.of(context).cardColor,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                  child: Container(
+                                    width: MediaQuery.of(context).size.width * 0.95,
+                                    constraints: const BoxConstraints(maxWidth: 900),
+                                    height: MediaQuery.of(context).size.height * 0.85,
+                                    child: const TaskSubmissionsScreen(),
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: Icons.pending_actions,
+                            label: context.tr('pending_submissions'),
+                            backgroundColor: Colors.orange,
+                          ),
+                        ),
+                      ],
                     ),
-                  );
-                },
-                icon: Icons.pending_actions,
-                label: context.tr('pending_submissions'),
-                backgroundColor: Colors.orange,
-              ),
-              const SizedBox(width: AdminButtonConstants.spacing),
-              AdminIconButton(
-                icon: Icons.refresh_outlined,
-                onPressed: _loadTasks,
-                tooltip: context.tr('refresh'),
-              ),
-              const SizedBox(width: 16),
-              // Type filter
-              AdminFilterDropdown<String>(
-                value: _typeFilter,
-                items: [
-                  DropdownMenuItem(value: 'all', child: Text(context.tr('all_types'))),
-                  DropdownMenuItem(value: 'daily_checkin', child: Text(context.tr('daily_checkin'))),
-                  DropdownMenuItem(value: 'referral', child: Text(context.tr('referral'))),
-                  DropdownMenuItem(value: 'first_purchase', child: Text(context.tr('first_purchase'))),
-                  DropdownMenuItem(value: 'first_transfer', child: Text(context.tr('first_transfer'))),
-                  DropdownMenuItem(value: 'mall_purchase_amount', child: Text(context.tr('mall_purchase_amount'))),
-                  DropdownMenuItem(value: 'manual', child: Text(context.tr('manual_task'))),
-                ],
-                onChanged: (v) => setState(() => _typeFilter = v ?? 'all'),
-              ),
-              const SizedBox(width: 12),
-              // Status filter
-              AdminFilterDropdown<String>(
-                value: _statusFilter,
-                items: [
-                  DropdownMenuItem(value: 'all', child: Text(context.tr('all_status'))),
-                  DropdownMenuItem(value: 'live', child: Text(context.tr('live'))),
-                  DropdownMenuItem(value: 'draft', child: Text(context.tr('draft'))),
-                  DropdownMenuItem(value: 'paused', child: Text(context.tr('paused'))),
-                  DropdownMenuItem(value: 'archived', child: Text(context.tr('archived'))),
-                ],
-                onChanged: (v) => setState(() => _statusFilter = v ?? 'all'),
-              ),
-              const Spacer(),
-              AdminSearchField(
-                controller: _searchController,
-                hintText: '${context.tr('search')} ${context.tr('tasks').toLowerCase()}...',
-                onChanged: (_) => setState(() {}),
-                width: 250,
-              ),
-            ],
-          ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        AdminIconButton(
+                          icon: Icons.refresh_outlined,
+                          onPressed: _loadTasks,
+                          tooltip: context.tr('refresh'),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: AdminFilterDropdown<String>(
+                            value: _typeFilter,
+                            items: [
+                              DropdownMenuItem(value: 'all', child: Text(context.tr('all_types'))),
+                              DropdownMenuItem(value: 'daily_checkin', child: Text(context.tr('daily_checkin'))),
+                              DropdownMenuItem(value: 'referral', child: Text(context.tr('referral'))),
+                              DropdownMenuItem(value: 'first_purchase', child: Text(context.tr('first_purchase'))),
+                              DropdownMenuItem(value: 'first_transfer', child: Text(context.tr('first_transfer'))),
+                              DropdownMenuItem(value: 'mall_purchase_amount', child: Text(context.tr('mall_purchase_amount'))),
+                              DropdownMenuItem(value: 'manual', child: Text(context.tr('manual_task'))),
+                            ],
+                            onChanged: (v) => setState(() => _typeFilter = v ?? 'all'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AdminFilterDropdown<String>(
+                            value: _statusFilter,
+                            items: [
+                              DropdownMenuItem(value: 'all', child: Text(context.tr('all_status'))),
+                              DropdownMenuItem(value: 'live', child: Text(context.tr('live'))),
+                              DropdownMenuItem(value: 'draft', child: Text(context.tr('draft'))),
+                              DropdownMenuItem(value: 'paused', child: Text(context.tr('paused'))),
+                              DropdownMenuItem(value: 'archived', child: Text(context.tr('archived'))),
+                            ],
+                            onChanged: (v) => setState(() => _statusFilter = v ?? 'all'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: AdminSearchField(
+                            controller: _searchController,
+                            hintText: '${context.tr('search')} ${context.tr('tasks').toLowerCase()}...',
+                            onChanged: (_) => setState(() {}),
+                            width: 150,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    AdminPrimaryButton(
+                      onPressed: _showCreateTaskDialog,
+                      icon: Icons.add,
+                      label: context.tr('add_task'),
+                    ),
+                    const SizedBox(width: AdminButtonConstants.spacing),
+                    AdminPrimaryButton(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => Dialog(
+                            backgroundColor: Theme.of(context).cardColor,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            child: Container(
+                              width: MediaQuery.of(context).size.width * 0.95,
+                              constraints: const BoxConstraints(maxWidth: 900),
+                              height: MediaQuery.of(context).size.height * 0.85,
+                              child: const TaskSubmissionsScreen(),
+                            ),
+                          ),
+                        );
+                      },
+                      icon: Icons.pending_actions,
+                      label: context.tr('pending_submissions'),
+                      backgroundColor: Colors.orange,
+                    ),
+                    const SizedBox(width: AdminButtonConstants.spacing),
+                    AdminIconButton(
+                      icon: Icons.refresh_outlined,
+                      onPressed: _loadTasks,
+                      tooltip: context.tr('refresh'),
+                    ),
+                    const SizedBox(width: 16),
+                    // Type filter
+                    AdminFilterDropdown<String>(
+                      value: _typeFilter,
+                      items: [
+                        DropdownMenuItem(value: 'all', child: Text(context.tr('all_types'))),
+                        DropdownMenuItem(value: 'daily_checkin', child: Text(context.tr('daily_checkin'))),
+                        DropdownMenuItem(value: 'referral', child: Text(context.tr('referral'))),
+                        DropdownMenuItem(value: 'first_purchase', child: Text(context.tr('first_purchase'))),
+                        DropdownMenuItem(value: 'first_transfer', child: Text(context.tr('first_transfer'))),
+                        DropdownMenuItem(value: 'mall_purchase_amount', child: Text(context.tr('mall_purchase_amount'))),
+                        DropdownMenuItem(value: 'manual', child: Text(context.tr('manual_task'))),
+                      ],
+                      onChanged: (v) => setState(() => _typeFilter = v ?? 'all'),
+                    ),
+                    const SizedBox(width: 12),
+                    // Status filter
+                    AdminFilterDropdown<String>(
+                      value: _statusFilter,
+                      items: [
+                        DropdownMenuItem(value: 'all', child: Text(context.tr('all_status'))),
+                        DropdownMenuItem(value: 'live', child: Text(context.tr('live'))),
+                        DropdownMenuItem(value: 'draft', child: Text(context.tr('draft'))),
+                        DropdownMenuItem(value: 'paused', child: Text(context.tr('paused'))),
+                        DropdownMenuItem(value: 'archived', child: Text(context.tr('archived'))),
+                      ],
+                      onChanged: (v) => setState(() => _statusFilter = v ?? 'all'),
+                    ),
+                    const Spacer(),
+                    AdminSearchField(
+                      controller: _searchController,
+                      hintText: '${context.tr('search')} ${context.tr('tasks').toLowerCase()}...',
+                      onChanged: (_) => setState(() {}),
+                      width: 250,
+                    ),
+                  ],
+                ),
           const SizedBox(height: 8),
           Text(
             context.tr('tasks_found').replaceAll('{count}', tasks.length.toString()),
@@ -754,8 +850,8 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
-        width: 600,
-        constraints: const BoxConstraints(maxHeight: 700),
+        width: MediaQuery.of(context).size.width * 0.95,
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
         child: Form(
           key: _formKey,
           child: Column(
@@ -1449,8 +1545,8 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
-        width: 550,
-        constraints: const BoxConstraints(maxHeight: 600),
+        width: MediaQuery.of(context).size.width * 0.95,
+        constraints: const BoxConstraints(maxWidth: 550, maxHeight: 600),
         child: Form(
           key: _formKey,
           child: Column(

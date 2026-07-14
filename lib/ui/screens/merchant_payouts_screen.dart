@@ -122,90 +122,169 @@ class _MerchantPayoutsScreenState extends State<MerchantPayoutsScreen> {
     final rejectedCount = _stats['rejected'] ?? 0;
     final totalAmountKcc = (_stats['total_amount'] ?? 0).toDouble();
 
+    final bool isMobile = MediaQuery.of(context).size.width < 700;
+
     return Column(
       children: [
         // Header with stats
         Container(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Action buttons
-              Row(
-                children: [
-                  AdminPrimaryButton(
-                    onPressed: _loadData,
-                    icon: Icons.refresh_rounded,
-                    label: context.tr('refresh'),
-                  ),
-                  const Spacer(),
-                  // Total amount chip
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.teal.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.teal.withValues(alpha: 0.2)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+              isMobile
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(context.tr('total_requested'), style: TextStyle(color: Colors.teal.withValues(alpha: 0.7), fontSize: 13)),
-                        const SizedBox(width: 8),
-                        Text('\$${(totalAmountKcc / _conversionRate).toStringAsFixed(2)}', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w700, fontSize: 14)),
+                        AdminPrimaryButton(
+                          onPressed: _loadData,
+                          icon: Icons.refresh_rounded,
+                          label: context.tr('refresh'),
+                        ),
+                        const SizedBox(height: 12),
+                        // Total amount chip
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.teal.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.teal.withValues(alpha: 0.2)),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(context.tr('total_requested'), style: TextStyle(color: Colors.teal.withValues(alpha: 0.7), fontSize: 13)),
+                              const SizedBox(width: 8),
+                              Text('\$${(totalAmountKcc / _conversionRate).toStringAsFixed(2)}', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w700, fontSize: 14)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        AdminPrimaryButton(
+                          onPressed: _loadData,
+                          icon: Icons.refresh_rounded,
+                          label: context.tr('refresh'),
+                        ),
+                        const Spacer(),
+                        // Total amount chip
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.teal.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.teal.withValues(alpha: 0.2)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(context.tr('total_requested'), style: TextStyle(color: Colors.teal.withValues(alpha: 0.7), fontSize: 13)),
+                              const SizedBox(width: 8),
+                              Text('\$${(totalAmountKcc / _conversionRate).toStringAsFixed(2)}', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w700, fontSize: 14)),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                ],
-              ),
               const SizedBox(height: 24),
               
               // Stats cards
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatsCard(
-                      title: context.tr('pending'),
-                      count: pendingCount,
-                      icon: Icons.schedule_rounded,
-                      color: const Color(0xFFF59E0B),
-                      isSelected: _statusFilter == 'pending',
-                      onTap: () {
-                        setState(() => _statusFilter = _statusFilter == 'pending' ? null : 'pending');
-                        _loadData();
-                      },
+              isMobile
+                  ? Column(
+                      children: [
+                        _StatsCard(
+                          title: context.tr('pending'),
+                          count: pendingCount,
+                          icon: Icons.schedule_rounded,
+                          color: const Color(0xFFF59E0B),
+                          isSelected: _statusFilter == 'pending',
+                          onTap: () {
+                            setState(() => _statusFilter = _statusFilter == 'pending' ? null : 'pending');
+                            _loadData();
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _StatsCard(
+                                title: context.tr('approved'),
+                                count: approvedCount,
+                                icon: Icons.check_circle_rounded,
+                                color: const Color(0xFF10B981),
+                                isSelected: _statusFilter == 'approved',
+                                onTap: () {
+                                  setState(() => _statusFilter = _statusFilter == 'approved' ? null : 'approved');
+                                  _loadData();
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _StatsCard(
+                                title: context.tr('rejected'),
+                                count: rejectedCount,
+                                icon: Icons.cancel_rounded,
+                                color: const Color(0xFFEF4444),
+                                isSelected: _statusFilter == 'rejected',
+                                onTap: () {
+                                  setState(() => _statusFilter = _statusFilter == 'rejected' ? null : 'rejected');
+                                  _loadData();
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: _StatsCard(
+                            title: context.tr('pending'),
+                            count: pendingCount,
+                            icon: Icons.schedule_rounded,
+                            color: const Color(0xFFF59E0B),
+                            isSelected: _statusFilter == 'pending',
+                            onTap: () {
+                              setState(() => _statusFilter = _statusFilter == 'pending' ? null : 'pending');
+                              _loadData();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _StatsCard(
+                            title: context.tr('approved'),
+                            count: approvedCount,
+                            icon: Icons.check_circle_rounded,
+                            color: const Color(0xFF10B981),
+                            isSelected: _statusFilter == 'approved',
+                            onTap: () {
+                              setState(() => _statusFilter = _statusFilter == 'approved' ? null : 'approved');
+                              _loadData();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _StatsCard(
+                            title: context.tr('rejected'),
+                            count: rejectedCount,
+                            icon: Icons.cancel_rounded,
+                            color: const Color(0xFFEF4444),
+                            isSelected: _statusFilter == 'rejected',
+                            onTap: () {
+                              setState(() => _statusFilter = _statusFilter == 'rejected' ? null : 'rejected');
+                              _loadData();
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _StatsCard(
-                      title: context.tr('approved'),
-                      count: approvedCount,
-                      icon: Icons.check_circle_rounded,
-                      color: const Color(0xFF10B981),
-                      isSelected: _statusFilter == 'approved',
-                      onTap: () {
-                        setState(() => _statusFilter = _statusFilter == 'approved' ? null : 'approved');
-                        _loadData();
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _StatsCard(
-                      title: context.tr('rejected'),
-                      count: rejectedCount,
-                      icon: Icons.cancel_rounded,
-                      color: const Color(0xFFEF4444),
-                      isSelected: _statusFilter == 'rejected',
-                      onTap: () {
-                        setState(() => _statusFilter = _statusFilter == 'rejected' ? null : 'rejected');
-                        _loadData();
-                      },
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -235,7 +314,7 @@ class _MerchantPayoutsScreenState extends State<MerchantPayoutsScreen> {
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
                   itemCount: _payouts.length,
                   itemBuilder: (context, index) {
                     final payout = _payouts[index];
@@ -401,9 +480,16 @@ class _MerchantPayoutsScreenState extends State<MerchantPayoutsScreen> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('$key: ', style: TextStyle(color: isDark ? Colors.white54 : AdminColors.lightTextSecondary, fontSize: 13)),
-              Text(entry.value?.toString() ?? 'N/A', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
+              Expanded(
+                child: Text(
+                  entry.value?.toString() ?? 'N/A',
+                  style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                  textAlign: TextAlign.end,
+                ),
+              ),
             ],
           ),
         );

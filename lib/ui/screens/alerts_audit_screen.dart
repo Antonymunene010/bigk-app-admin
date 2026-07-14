@@ -35,35 +35,46 @@ class _AlertsAuditScreenState extends State<AlertsAuditScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 720;
+    final padding = EdgeInsets.all(isMobile ? 12 : 24);
+
+    final alertsWidget = FutureBuilder<List<AlertEvent>>(
+      future: _alertsFuture,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return _AlertList(alerts: snapshot.data!, severityColor: _severityColor);
+      },
+    );
+
+    final auditWidget = FutureBuilder<List<AuditLogEntry>>(
+      future: _auditFuture,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return _AuditList(entries: snapshot.data!);
+      },
+    );
+
     return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Row(
-        children: [
-          Expanded(
-            child: FutureBuilder<List<AlertEvent>>(
-              future: _alertsFuture,
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return _AlertList(alerts: snapshot.data!, severityColor: _severityColor);
-              },
+      padding: padding,
+      child: isMobile
+          ? Column(
+              children: [
+                Expanded(child: alertsWidget),
+                const SizedBox(height: 16),
+                Expanded(child: auditWidget),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: alertsWidget),
+                const SizedBox(width: 24),
+                Expanded(child: auditWidget),
+              ],
             ),
-          ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: FutureBuilder<List<AuditLogEntry>>(
-              future: _auditFuture,
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return _AuditList(entries: snapshot.data!);
-              },
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -94,10 +105,14 @@ class _AlertList extends StatelessWidget {
               itemBuilder: (context, index) {
                 final alert = alerts[index];
                 final color = severityColor(alert.severity);
+                final isDark = Theme.of(context).brightness == Brightness.dark;
                 return ListTile(
                   title: Text(alert.title, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-                  subtitle: Text(alert.message, style: const TextStyle(color: Colors.white70)),
-                  trailing: Text('${alert.timestamp.hour}:${alert.timestamp.minute.toString().padLeft(2, '0')}h'),
+                  subtitle: Text(alert.message, style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
+                  trailing: Text(
+                    '${alert.timestamp.hour}:${alert.timestamp.minute.toString().padLeft(2, '0')}h',
+                    style: TextStyle(color: isDark ? Colors.white54 : Colors.black54),
+                  ),
                   onTap: () {},
                 );
               },
@@ -170,20 +185,26 @@ class _AuditList extends StatelessWidget {
               itemCount: entries.length,
               itemBuilder: (context, index) {
                 final entry = entries[index];
+                final isDark = Theme.of(context).brightness == Brightness.dark;
                 return Card(
-                  color: Colors.white.withValues(alpha: 0.02),
+                  color: isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.02),
                   child: ListTile(
-                    title: Text(entry.action),
-                    subtitle: Text('${entry.actor} · ${entry.target}'),
+                    title: Text(entry.action, style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+                    subtitle: Text('${entry.actor} · ${entry.target}', style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
                     trailing: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
                           entry.status,
-                          style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            color: entry.status.toLowerCase() == 'success' ? Colors.green : Colors.red,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        Text('${entry.timestamp.hour}:${entry.timestamp.minute.toString().padLeft(2, '0')}h',
-                            style: const TextStyle(fontSize: 12, color: Colors.white54)),
+                        Text(
+                          '${entry.timestamp.hour}:${entry.timestamp.minute.toString().padLeft(2, '0')}h',
+                          style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : Colors.black54),
+                        ),
                       ],
                     ),
                   ),

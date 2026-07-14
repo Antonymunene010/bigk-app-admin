@@ -973,20 +973,48 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildInfoCard(
-            'Customize BigK user email templates.',
-            Icons.email,
-            isDark,
+          _buildEmailSectionTitle(
+            title: 'Email Templates',
+            subtitle: 'Customize BigK user email templates.',
+            isDark: isDark,
           ),
-          const SizedBox(height: 24),
-          // Campaign email preview card
+          const SizedBox(height: 20),
+          // Campaign email template (same card size as other templates)
           _buildCampaignPreviewCard(categorySettings, isDark),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           // Build a card for each email template group
           for (var entry in groupedTemplates.entries)
             _buildEmailTemplateCard(entry.key, entry.value, isDark),
         ],
       ),
+    );
+  }
+
+  Widget _buildEmailSectionTitle({
+    required String title,
+    required String subtitle,
+    required bool isDark,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? Colors.white60 : AdminColors.lightTextSecondary,
+          ),
+        ),
+      ],
     );
   }
 
@@ -1221,7 +1249,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     );
   }
 
-  /// Build a preview card showing how campaign emails will look
+  /// Campaign email template — same card size/style as other templates.
   Widget _buildCampaignPreviewCard(List categorySettings, bool isDark) {
     final campaignSettings = categorySettings
         .whereType<Map>()
@@ -1235,204 +1263,110 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     final header = _controllers['email_campaign_header']?.text ?? '';
     final footer = _controllers['email_campaign_footer']?.text ?? '';
     final color = AdminColors.primaryBlue;
-    final hasModifiedCampaignSetting = campaignSettings.any((setting) {
-      final key = setting['key'] as String? ?? '';
-      return _modifiedKeys.contains(key);
-    });
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.05)
-            : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
-      ),
+    return Card(
+      color: isDark ? AdminColors.cardSurface : Colors.white,
+      margin: const EdgeInsets.only(bottom: 0),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: isDark ? 0 : 1,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          initiallyExpanded: false,
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          leading: Icon(Icons.campaign_outlined, size: 20, color: color),
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(Icons.campaign_outlined, color: color, size: 24),
+          ),
           title: Text(
             'Campaign Email Template',
             style: TextStyle(
-              fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 15,
+              color: isDark ? Colors.white : AdminColors.lightTextPrimary,
             ),
           ),
           subtitle: Text(
-            '${campaignSettings.length} editable fields',
+            '${campaignSettings.length} field${campaignSettings.length == 1 ? '' : 's'}',
             style: TextStyle(
               fontSize: 12,
               color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
             ),
           ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (hasModifiedCampaignSetting)
-                ElevatedButton.icon(
-                  onPressed: _isSaving
-                      ? null
-                      : () async {
-                          for (final setting in campaignSettings) {
-                            final key = setting['key'] as String? ?? '';
-                            if (_modifiedKeys.contains(key)) {
-                              await _saveSetting(key);
-                            }
-                          }
-                        },
-                  icon: const Icon(Icons.save, size: 16),
-                  label: const Text('Save'),
-                ),
-              const Icon(Icons.expand_more),
-            ],
-          ),
           children: [
-            const SizedBox(height: 8),
-            Text(
-              'Edit the reusable header and footer used by all campaign emails. Campaign subject, body, CTA, audience, and schedule are edited when creating or editing a campaign.',
-              style: TextStyle(
-                fontSize: 12,
-                color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? AdminColors.darkBackground : Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isDark ? Colors.white12 : Colors.grey.shade300,
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Editable template fields',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? Colors.white
-                          : AdminColors.lightTextPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  for (final setting in campaignSettings) ...[
-                    _buildEmailFieldEditor(setting, isDark),
-                    const SizedBox(height: 4),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.3)
-                    : Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Email preview',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? Colors.white
-                          : AdminColors.lightTextPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Subject: Unlock Summer Rewards Inside!',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(height: 1),
-                  const SizedBox(height: 8),
-                  if (header.isNotEmpty)
-                    Text(
-                      header,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white60 : Colors.black54,
-                      ),
-                    ),
-                  if (header.isNotEmpty) const SizedBox(height: 8),
-                  Text(
-                    'Hi Alex,',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isDark ? Colors.white : Colors.black87,
-                    ),
-                  ),
+                  const Divider(),
                   const SizedBox(height: 8),
                   Text(
-                    'Shop on K-Mall for the first time and unlock exclusive bonus rewards!',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isDark ? Colors.white : Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'Shop and Earn',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (footer.isNotEmpty) const SizedBox(height: 8),
-                  if (footer.isNotEmpty)
-                    Text(
-                      footer,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white38 : Colors.black38,
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Thanks for being part of BigK Wallet.',
+                    'Reusable header and footer for campaign emails. Subject, body, CTA, audience, and schedule are set when creating a campaign.',
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? Colors.white38 : Colors.black38,
+                      color: isDark
+                          ? Colors.white54
+                          : AdminColors.lightTextSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final setting in campaignSettings)
+                    _buildEmailFieldEditor(setting, isDark),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.black.withValues(alpha: 0.25)
+                          : const Color(0xFFF5F7FA),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Preview',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? Colors.white70
+                                : AdminColors.lightTextPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (header.isNotEmpty) ...[
+                          Text(
+                            header,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? Colors.white60 : Colors.black54,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                        ],
+                        Text(
+                          'Shop on K-Mall for the first time and unlock exclusive bonus rewards!',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        if (footer.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            footer,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark ? Colors.white38 : Colors.black38,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

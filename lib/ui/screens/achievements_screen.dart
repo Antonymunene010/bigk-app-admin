@@ -324,73 +324,118 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                           bottom: BorderSide(color: isDark ? Colors.white10 : AdminColors.lightBorder),
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          // Selection mode toggle
-                          TextButton.icon(
-                            onPressed: () => setState(() {
-                              _selectionMode = !_selectionMode;
-                              if (!_selectionMode) _selectedIds.clear();
-                            }),
-                            icon: Icon(_selectionMode ? Icons.close : Icons.checklist, size: 20),
-                            label: Text(_selectionMode ? context.tr('cancel') : context.tr('select_all')), // 'Select' -> context.tr('select_all') map check for 'Select' missing, using 'select_all' loosely or revert to hardcoded if key missing. 'Select' key missing. 'Select All' exists. 'Cancel' exists.
-                            // I should add 'Select' key. But I'll use 'Select All' for now or just Text('Select') hardcoded if I missed key. I missed 'Select' key.
-                            // Using context.tr('cancel') is fine.
-                            // I'll skip localized 'Select' for now or use 'select_all'. 'Select All' is 'Select All'. 'Select' is different.
-                            // Let's assume 'Select' is 'select_all' for short or just hardcode 'Select' if I have to.
-                            // I will use 'cancel' and leave 'Select' as 'Select' for now to avoid error, or just use 'select_all' temporarily.
-                            // Actually, I'll localize 'Cancel' but what about 'Select'?
-                            // I will stick to hardcoded 'Select' if key is missing.
-                            // Wait, I can't mix const and non-const easily if I change one.
-                            // I will replace the whole line.
-                            // label: Text(_selectionMode ? context.tr('cancel') : 'Select'),
-                          ),
-                          if (_selectionMode) ...[
-                            const SizedBox(width: 8),
-                            TextButton.icon(
-                              onPressed: _selectAll,
-                              icon: Icon(
-                                _selectedIds.length == _data!.length
-                                    ? Icons.check_box
-                                    : Icons.check_box_outline_blank,
-                                size: 20,
-                              ),
-                              label: Text(_selectedIds.length == _data!.length ? context.tr('deselect_all') : context.tr('select_all')),
+                      child: isMobile
+                          ? Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => setState(() {
+                                    _selectionMode = !_selectionMode;
+                                    if (!_selectionMode) _selectedIds.clear();
+                                  }),
+                                  icon: Icon(_selectionMode ? Icons.close : Icons.checklist, size: 20),
+                                  label: Text(_selectionMode ? context.tr('cancel') : 'Select'),
+                                ),
+                                if (_selectionMode) ...[
+                                  TextButton.icon(
+                                    onPressed: _selectAll,
+                                    icon: Icon(
+                                      _selectedIds.length == _data!.length
+                                          ? Icons.check_box
+                                          : Icons.check_box_outline_blank,
+                                      size: 20,
+                                    ),
+                                    label: Text(_selectedIds.length == _data!.length ? context.tr('deselect_all') : context.tr('select_all')),
+                                  ),
+                                  Text(context.tr('selected_count').replaceAll('{count}', _selectedIds.length.toString()), style: TextStyle(color: secondaryColor)),
+                                  ElevatedButton.icon(
+                                    onPressed: _selectedIds.isEmpty ? null : _bulkActivate,
+                                    icon: const Icon(Icons.play_arrow, size: 18),
+                                    label: Text(context.tr('activate')),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.green,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: _selectedIds.isEmpty ? null : _bulkDeactivate,
+                                    icon: const Icon(Icons.pause, size: 18),
+                                    label: Text(context.tr('deactivate')),
+                                  ),
+                                  ElevatedButton.icon(
+                                    onPressed: _selectedIds.isEmpty ? null : _bulkDelete,
+                                    icon: const Icon(Icons.delete_outline, size: 18),
+                                    label: Text(context.tr('delete')),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.red,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  const SizedBox(width: 8),
+                                  Text('${_data!.length} ${context.tr('achievements').toLowerCase()}', style: TextStyle(color: secondaryColor)),
+                                ],
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                // Selection mode toggle
+                                TextButton.icon(
+                                  onPressed: () => setState(() {
+                                    _selectionMode = !_selectionMode;
+                                    if (!_selectionMode) _selectedIds.clear();
+                                  }),
+                                  icon: Icon(_selectionMode ? Icons.close : Icons.checklist, size: 20),
+                                  label: Text(_selectionMode ? context.tr('cancel') : 'Select'),
+                                ),
+                                if (_selectionMode) ...[
+                                  const SizedBox(width: 8),
+                                  TextButton.icon(
+                                    onPressed: _selectAll,
+                                    icon: Icon(
+                                      _selectedIds.length == _data!.length
+                                          ? Icons.check_box
+                                          : Icons.check_box_outline_blank,
+                                      size: 20,
+                                    ),
+                                    label: Text(_selectedIds.length == _data!.length ? context.tr('deselect_all') : context.tr('select_all')),
+                                  ),
+                                  const Spacer(),
+                                  Text(context.tr('selected_count').replaceAll('{count}', _selectedIds.length.toString()), style: TextStyle(color: secondaryColor)),
+                                  const SizedBox(width: 16),
+                                  ElevatedButton.icon(
+                                    onPressed: _selectedIds.isEmpty ? null : _bulkActivate,
+                                    icon: const Icon(Icons.play_arrow, size: 18),
+                                    label: Text(context.tr('activate')),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.green,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  OutlinedButton.icon(
+                                    onPressed: _selectedIds.isEmpty ? null : _bulkDeactivate,
+                                    icon: const Icon(Icons.pause, size: 18),
+                                    label: Text(context.tr('deactivate')),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  ElevatedButton.icon(
+                                    onPressed: _selectedIds.isEmpty ? null : _bulkDelete,
+                                    icon: const Icon(Icons.delete_outline, size: 18),
+                                    label: Text(context.tr('delete')),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.red,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  const Spacer(),
+                                  Text('${_data!.length} ${context.tr('achievements').toLowerCase()}', style: TextStyle(color: secondaryColor)),
+                                ],
+                              ],
                             ),
-                            const Spacer(),
-                            Text(context.tr('selected_count').replaceAll('{count}', _selectedIds.length.toString()), style: TextStyle(color: secondaryColor)),
-                            const SizedBox(width: 16),
-                            ElevatedButton.icon(
-                              onPressed: _selectedIds.isEmpty ? null : _bulkActivate,
-                              icon: const Icon(Icons.play_arrow, size: 18),
-                              label: Text(context.tr('activate')),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                                foregroundColor: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            OutlinedButton.icon(
-                              onPressed: _selectedIds.isEmpty ? null : _bulkDeactivate,
-                              icon: const Icon(Icons.pause, size: 18),
-                              label: Text(context.tr('deactivate')),
-                            ),
-                            const SizedBox(width: 8),
-                            ElevatedButton.icon(
-                              onPressed: _selectedIds.isEmpty ? null : _bulkDelete,
-                              icon: const Icon(Icons.delete_outline, size: 18),
-                              label: Text(context.tr('delete')),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red,
-                                foregroundColor: Colors.white,
-                              ),
-                            ),
-                          ] else ...[
-                            const Spacer(),
-                            Text('${_data!.length} ${context.tr('achievements').toLowerCase()}', style: TextStyle(color: secondaryColor)),
-                          ],
-                        ],
-                      ),
                     ),
                     // Achievement list
                     Expanded(

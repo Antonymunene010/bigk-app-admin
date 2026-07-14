@@ -209,6 +209,7 @@ class _AdminShellState extends State<AdminShell> {
   }
 
   Widget _buildExpandedSidebar(List<_NavItem> destinations, bool isDark) {
+    final settings = SettingsService.instance;
     return Container(
       width: 220,
       color: isDark ? const Color(0xFF1a2332) : const Color(0xFFF5F7FA),
@@ -271,6 +272,113 @@ class _AdminShellState extends State<AdminShell> {
               children: [
                 for (var i = 0; i < destinations.length; i++)
                   _buildNavItem(i, isDark, destinations),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: isDark ? Colors.white10 : Colors.black12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                PopupMenuButton<String>(
+                  tooltip: context.tr('language'),
+                  onSelected: (lang) => settings.setLanguage(lang),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'en',
+                      child: Row(
+                        children: [
+                          if (settings.locale.languageCode == 'en')
+                            const Icon(Icons.check, size: 18),
+                          const SizedBox(width: 8),
+                          const Text('English'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'zh',
+                      child: Row(
+                        children: [
+                          if (settings.locale.languageCode == 'zh')
+                            const Icon(Icons.check, size: 18),
+                          const SizedBox(width: 8),
+                          const Text('中文'),
+                        ],
+                      ),
+                    ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.language,
+                          size: 20,
+                          color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          settings.locale.languageCode.toUpperCase(),
+                          style: TextStyle(
+                            color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                PopupMenuButton<ThemeMode>(
+                  tooltip: 'Theme',
+                  onSelected: settings.setThemeMode,
+                  itemBuilder: (context) => ThemeMode.values
+                      .map(
+                        (mode) => PopupMenuItem<ThemeMode>(
+                          value: mode,
+                          child: Row(
+                            children: [
+                              if (settings.themeMode == mode)
+                                const Icon(Icons.check, size: 18)
+                              else
+                                const SizedBox(width: 18),
+                              const SizedBox(width: 8),
+                              Icon(
+                                mode == ThemeMode.system
+                                    ? Icons.brightness_auto_outlined
+                                    : mode == ThemeMode.light
+                                        ? Icons.light_mode_outlined
+                                        : Icons.dark_mode_outlined,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                mode == ThemeMode.system
+                                    ? 'System'
+                                    : mode == ThemeMode.light
+                                        ? 'Light'
+                                        : 'Dark',
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      settings.themeMode == ThemeMode.system
+                          ? Icons.brightness_auto_outlined
+                          : settings.themeMode == ThemeMode.light
+                              ? Icons.light_mode_outlined
+                              : Icons.dark_mode_outlined,
+                      color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                      size: 20,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -575,7 +683,7 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           SizedBox(width: compact ? 8 : 24),
-          if (!compact)
+          if (!compact) ...[
             Expanded(
               child: TextField(
                 onChanged: onSearch,
@@ -584,109 +692,109 @@ class _TopBar extends StatelessWidget {
                   prefixIcon: const Icon(Icons.search),
                 ),
               ),
-            )
-          else
-            const Spacer(),
-          SizedBox(width: compact ? 4 : 16),
-          // Language toggle
-          Container(
-            decoration: BoxDecoration(
-              color: isDark 
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : AdminColors.lightBorder.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
             ),
-            child: PopupMenuButton<String>(
-              tooltip: context.tr('language'),
-              onSelected: (lang) => settings.setLanguage(lang),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'en',
-                  child: Row(
-                    children: [
-                      if (settings.locale.languageCode == 'en')
-                        const Icon(Icons.check, size: 18),
-                      const SizedBox(width: 8),
-                      const Text('English'),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'zh',
-                  child: Row(
-                    children: [
-                      if (settings.locale.languageCode == 'zh')
-                        const Icon(Icons.check, size: 18),
-                      const SizedBox(width: 8),
-                      const Text('中文'),
-                    ],
-                  ),
-                ),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.language,
-                      size: 20,
-                      color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+            const SizedBox(width: 16),
+            // Language toggle
+            Container(
+              decoration: BoxDecoration(
+                color: isDark 
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : AdminColors.lightBorder.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: PopupMenuButton<String>(
+                tooltip: context.tr('language'),
+                onSelected: (lang) => settings.setLanguage(lang),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'en',
+                    child: Row(
+                      children: [
+                        if (settings.locale.languageCode == 'en')
+                          const Icon(Icons.check, size: 18),
+                        const SizedBox(width: 8),
+                        const Text('English'),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      settings.locale.languageCode.toUpperCase(),
-                      style: TextStyle(
+                  ),
+                  PopupMenuItem(
+                    value: 'zh',
+                    child: Row(
+                      children: [
+                        if (settings.locale.languageCode == 'zh')
+                          const Icon(Icons.check, size: 18),
+                        const SizedBox(width: 8),
+                        const Text('中文'),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.language,
+                        size: 20,
                         color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
-                        fontWeight: FontWeight.w500,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Text(
+                        settings.locale.languageCode.toUpperCase(),
+                        style: TextStyle(
+                          color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          // Theme selector
-          Container(
-            decoration: BoxDecoration(
-              color: isDark 
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : AdminColors.lightBorder.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: PopupMenuButton<ThemeMode>(
-              tooltip: 'Theme',
-              onSelected: settings.setThemeMode,
-              itemBuilder: (context) => ThemeMode.values
-                  .map(
-                    (mode) => PopupMenuItem<ThemeMode>(
-                      value: mode,
-                      child: Row(
-                        children: [
-                          if (settings.themeMode == mode)
-                            const Icon(Icons.check, size: 18)
-                          else
-                            const SizedBox(width: 18),
-                          const SizedBox(width: 8),
-                          Icon(_themeIconForMode(mode), size: 18),
-                          const SizedBox(width: 8),
-                          Text(_themeLabelForMode(mode)),
-                        ],
+            const SizedBox(width: 12),
+            // Theme selector
+            Container(
+              decoration: BoxDecoration(
+                color: isDark 
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : AdminColors.lightBorder.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: PopupMenuButton<ThemeMode>(
+                tooltip: 'Theme',
+                onSelected: settings.setThemeMode,
+                itemBuilder: (context) => ThemeMode.values
+                    .map(
+                      (mode) => PopupMenuItem<ThemeMode>(
+                        value: mode,
+                        child: Row(
+                          children: [
+                            if (settings.themeMode == mode)
+                              const Icon(Icons.check, size: 18)
+                            else
+                              const SizedBox(width: 18),
+                            const SizedBox(width: 8),
+                            Icon(_themeIconForMode(mode), size: 18),
+                            const SizedBox(width: 8),
+                            Text(_themeLabelForMode(mode)),
+                          ],
+                        ),
                       ),
-                    ),
-                  )
-                  .toList(),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Icon(
-                  _themeIconForMode(settings.themeMode),
-                  color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                    )
+                    .toList(),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(
+                    _themeIconForMode(settings.themeMode),
+                    color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ] else
+            const Spacer(),
           Container(
             key: bellIconKey,
             decoration: BoxDecoration(

@@ -166,27 +166,58 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 32),
           
           // Operational Analytics
-          Row(
-            children: [
-              _SectionHeader(
-                title: context.tr('operational_analytics'),
-                icon: Icons.analytics_outlined,
-              ),
-              const Spacer(),
-              _ExportButton(
-                label: context.tr('export'),
-                icon: Icons.table_chart_outlined,
-                onTap: () => _exportReport(context, 'daily_csv'),
-              ),
-              const SizedBox(width: 12),
-              _ExportButton(
-                label: context.tr('export'),
-                icon: Icons.file_download_outlined,
-                isPrimary: true,
-                onTap: () => _exportReport(context, 'weekly_xlsx'),
-              ),
-            ],
-          ),
+          isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SectionHeader(
+                      title: context.tr('operational_analytics'),
+                      icon: Icons.analytics_outlined,
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ExportButton(
+                            label: context.tr('export'),
+                            icon: Icons.table_chart_outlined,
+                            onTap: () => _exportReport(context, 'daily_csv'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ExportButton(
+                            label: context.tr('export'),
+                            icon: Icons.file_download_outlined,
+                            isPrimary: true,
+                            onTap: () => _exportReport(context, 'weekly_xlsx'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    _SectionHeader(
+                      title: context.tr('operational_analytics'),
+                      icon: Icons.analytics_outlined,
+                    ),
+                    const Spacer(),
+                    _ExportButton(
+                      label: context.tr('export'),
+                      icon: Icons.table_chart_outlined,
+                      onTap: () => _exportReport(context, 'daily_csv'),
+                    ),
+                    const SizedBox(width: 12),
+                    _ExportButton(
+                      label: context.tr('export'),
+                      icon: Icons.file_download_outlined,
+                      isPrimary: true,
+                      onTap: () => _exportReport(context, 'weekly_xlsx'),
+                    ),
+                  ],
+                ),
           const SizedBox(height: 16),
           _OperationalStatsTable(stats: operationalStats),
           const SizedBox(height: 32),
@@ -979,7 +1010,8 @@ class _MintBurnDialogState extends State<_MintBurnDialog> {
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
-        width: 450,
+        width: MediaQuery.of(context).size.width * 0.95,
+        constraints: const BoxConstraints(maxWidth: 450),
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1164,7 +1196,8 @@ class _ManualRewardDialogState extends State<_ManualRewardDialog> {
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
-        width: 450,
+        width: MediaQuery.of(context).size.width * 0.95,
+        constraints: const BoxConstraints(maxWidth: 450),
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1340,44 +1373,83 @@ class _TreasuryOverviewSectionState extends State<_TreasuryOverviewSection> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isMobile = MediaQuery.of(context).size.width < 700;
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Header with period selector and recalculate button
-        Row(
-          children: [
-            _SectionHeader(
-              title: context.tr('treasury_overview'),
-              icon: Icons.pie_chart_outline,
-            ),
-            const Spacer(),
-            // Period selector
-            Container(
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[100],
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
+        isMobile
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _PeriodButton(label: '24H', days: 1, selected: _selectedPeriod == 1, onTap: () => _changePeriod(1)),
-                  _PeriodButton(label: '7D', days: 7, selected: _selectedPeriod == 7, onTap: () => _changePeriod(7)),
-                  _PeriodButton(label: '30D', days: 30, selected: _selectedPeriod == 30, onTap: () => _changePeriod(30)),
-                  _PeriodButton(label: '90D', days: 90, selected: _selectedPeriod == 90, onTap: () => _changePeriod(90)),
+                  _SectionHeader(
+                    title: context.tr('treasury_overview'),
+                    icon: Icons.pie_chart_outline,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[100],
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            _PeriodButton(label: '24H', days: 1, selected: _selectedPeriod == 1, onTap: () => _changePeriod(1)),
+                            _PeriodButton(label: '7D', days: 7, selected: _selectedPeriod == 7, onTap: () => _changePeriod(7)),
+                            _PeriodButton(label: '30D', days: 30, selected: _selectedPeriod == 30, onTap: () => _changePeriod(30)),
+                            _PeriodButton(label: '90D', days: 90, selected: _selectedPeriod == 90, onTap: () => _changePeriod(90)),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: _recalculate,
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: Text(context.tr('recalculate')),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF3B82F6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  _SectionHeader(
+                    title: context.tr('treasury_overview'),
+                    icon: Icons.pie_chart_outline,
+                  ),
+                  const Spacer(),
+                  // Period selector
+                  Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[100],
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        _PeriodButton(label: '24H', days: 1, selected: _selectedPeriod == 1, onTap: () => _changePeriod(1)),
+                        _PeriodButton(label: '7D', days: 7, selected: _selectedPeriod == 7, onTap: () => _changePeriod(7)),
+                        _PeriodButton(label: '30D', days: 30, selected: _selectedPeriod == 30, onTap: () => _changePeriod(30)),
+                        _PeriodButton(label: '90D', days: 90, selected: _selectedPeriod == 90, onTap: () => _changePeriod(90)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  TextButton.icon(
+                    onPressed: _recalculate,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: Text(context.tr('recalculate')),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF3B82F6),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 12),
-            TextButton.icon(
-              onPressed: _recalculate,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: Text(context.tr('recalculate')),
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF3B82F6),
-              ),
-            ),
-          ],
-        ),
         const SizedBox(height: 16),
         
         if (_isLoading)
@@ -1389,44 +1461,88 @@ class _TreasuryOverviewSectionState extends State<_TreasuryOverviewSection> {
           Center(child: Text('Error loading treasury data', style: TextStyle(color: Colors.red[400])))
         else ...[
           // Supply Stats Row
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _TreasuryStatCard(
-                  title: context.tr('circulating_supply'),
-                  value: _formatNumber(_supplyStats?['circulating_supply']),
-                  icon: Icons.account_balance,
-                  color: const Color(0xFF3B82F6),
-                  isDark: isDark,
-                )),
-                const SizedBox(width: 12),
-                Expanded(child: _TreasuryStatCard(
-                  title: context.tr('total_minted'),
-                  value: _formatNumber(_supplyStats?['total_minted']),
-                  icon: Icons.add_circle_outline,
-                  color: const Color(0xFF10B981),
-                  isDark: isDark,
-                )),
-                const SizedBox(width: 12),
-                Expanded(child: _TreasuryStatCard(
-                  title: context.tr('total_burned'),
-                  value: _formatNumber(_supplyStats?['total_burned']),
-                  icon: Icons.remove_circle_outline,
-                  color: const Color(0xFFEF4444),
-                  isDark: isDark,
-                )),
-                const SizedBox(width: 12),
-                Expanded(child: _TreasuryStatCard(
-                  title: context.tr('total_rewards'),
-                  value: _formatNumber(_supplyStats?['total_rewards_issued']),
-                  icon: Icons.card_giftcard,
-                  color: const Color(0xFFF59E0B),
-                  isDark: isDark,
-                )),
-              ],
-            ),
-          ),
+          isMobile
+              ? Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: _TreasuryStatCard(
+                          title: context.tr('circulating_supply'),
+                          value: _formatNumber(_supplyStats?['circulating_supply']),
+                          icon: Icons.account_balance,
+                          color: const Color(0xFF3B82F6),
+                          isDark: isDark,
+                        )),
+                        const SizedBox(width: 12),
+                        Expanded(child: _TreasuryStatCard(
+                          title: context.tr('total_minted'),
+                          value: _formatNumber(_supplyStats?['total_minted']),
+                          icon: Icons.add_circle_outline,
+                          color: const Color(0xFF10B981),
+                          isDark: isDark,
+                        )),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: _TreasuryStatCard(
+                          title: context.tr('total_burned'),
+                          value: _formatNumber(_supplyStats?['total_burned']),
+                          icon: Icons.remove_circle_outline,
+                          color: const Color(0xFFEF4444),
+                          isDark: isDark,
+                        )),
+                        const SizedBox(width: 12),
+                        Expanded(child: _TreasuryStatCard(
+                          title: context.tr('total_rewards'),
+                          value: _formatNumber(_supplyStats?['total_rewards_issued']),
+                          icon: Icons.card_giftcard,
+                          color: const Color(0xFFF59E0B),
+                          isDark: isDark,
+                        )),
+                      ],
+                    ),
+                  ],
+                )
+              : IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: _TreasuryStatCard(
+                        title: context.tr('circulating_supply'),
+                        value: _formatNumber(_supplyStats?['circulating_supply']),
+                        icon: Icons.account_balance,
+                        color: const Color(0xFF3B82F6),
+                        isDark: isDark,
+                      )),
+                      const SizedBox(width: 12),
+                      Expanded(child: _TreasuryStatCard(
+                        title: context.tr('total_minted'),
+                        value: _formatNumber(_supplyStats?['total_minted']),
+                        icon: Icons.add_circle_outline,
+                        color: const Color(0xFF10B981),
+                        isDark: isDark,
+                      )),
+                      const SizedBox(width: 12),
+                      Expanded(child: _TreasuryStatCard(
+                        title: context.tr('total_burned'),
+                        value: _formatNumber(_supplyStats?['total_burned']),
+                        icon: Icons.remove_circle_outline,
+                        color: const Color(0xFFEF4444),
+                        isDark: isDark,
+                      )),
+                      const SizedBox(width: 12),
+                      Expanded(child: _TreasuryStatCard(
+                        title: context.tr('total_rewards'),
+                        value: _formatNumber(_supplyStats?['total_rewards_issued']),
+                        icon: Icons.card_giftcard,
+                        color: const Color(0xFFF59E0B),
+                        isDark: isDark,
+                      )),
+                    ],
+                  ),
+                ),
           const SizedBox(height: 16),
           
           
@@ -1449,35 +1565,62 @@ class _TreasuryOverviewSectionState extends State<_TreasuryOverviewSection> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: _PeriodStatItem(
-                        label: context.tr('period_minted'),
-                        value: '+${_formatNumber(_inflationReport?['summary']?['total_minted'] ?? 0)}',
-                        color: const Color(0xFF10B981),
-                        isDark: isDark,
-                      )),
-                      const SizedBox(width: 16),
-                      Expanded(child: _PeriodStatItem(
-                        label: context.tr('period_burned'),
-                        value: '-${_formatNumber(_inflationReport?['summary']?['total_burned'] ?? 0)}',
-                        color: const Color(0xFFEF4444),
-                        isDark: isDark,
-                      )),
-                      const SizedBox(width: 16),
-                      Expanded(child: _PeriodStatItem(
-                        label: context.tr('net_change'),
-                        value: _formatNumber(_inflationReport?['summary']?['net_change'] ?? 0),
-                        color: (_inflationReport?['summary']?['net_change'] ?? 0) >= 0 
-                            ? const Color(0xFF10B981) 
-                            : const Color(0xFFEF4444),
-                        isDark: isDark,
-                      )),
-                    ],
-                  ),
-                ),
+                isMobile
+                    ? Column(
+                        children: [
+                          _PeriodStatItem(
+                            label: context.tr('period_minted'),
+                            value: '+${_formatNumber(_inflationReport?['summary']?['total_minted'] ?? 0)}',
+                            color: const Color(0xFF10B981),
+                            isDark: isDark,
+                          ),
+                          const SizedBox(height: 12),
+                          _PeriodStatItem(
+                            label: context.tr('period_burned'),
+                            value: '-${_formatNumber(_inflationReport?['summary']?['total_burned'] ?? 0)}',
+                            color: const Color(0xFFEF4444),
+                            isDark: isDark,
+                          ),
+                          const SizedBox(height: 12),
+                          _PeriodStatItem(
+                            label: context.tr('net_change'),
+                            value: _formatNumber(_inflationReport?['summary']?['net_change'] ?? 0),
+                            color: (_inflationReport?['summary']?['net_change'] ?? 0) >= 0 
+                                ? const Color(0xFF10B981) 
+                                : const Color(0xFFEF4444),
+                            isDark: isDark,
+                          ),
+                        ],
+                      )
+                    : IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: _PeriodStatItem(
+                              label: context.tr('period_minted'),
+                              value: '+${_formatNumber(_inflationReport?['summary']?['total_minted'] ?? 0)}',
+                              color: const Color(0xFF10B981),
+                              isDark: isDark,
+                            )),
+                            const SizedBox(width: 16),
+                            Expanded(child: _PeriodStatItem(
+                              label: context.tr('period_burned'),
+                              value: '-${_formatNumber(_inflationReport?['summary']?['total_burned'] ?? 0)}',
+                              color: const Color(0xFFEF4444),
+                              isDark: isDark,
+                            )),
+                            const SizedBox(width: 16),
+                            Expanded(child: _PeriodStatItem(
+                              label: context.tr('net_change'),
+                              value: _formatNumber(_inflationReport?['summary']?['net_change'] ?? 0),
+                              color: (_inflationReport?['summary']?['net_change'] ?? 0) >= 0 
+                                  ? const Color(0xFF10B981) 
+                                  : const Color(0xFFEF4444),
+                              isDark: isDark,
+                            )),
+                          ],
+                        ),
+                      ),
               ],
             ),
           ),

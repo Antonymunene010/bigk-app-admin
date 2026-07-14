@@ -134,8 +134,9 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Audience Preview'),
-        content: SizedBox(
-          width: 520,
+        content: Container(
+          width: MediaQuery.of(context).size.width * 0.95,
+          constraints: const BoxConstraints(maxWidth: 520),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,8 +261,10 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
     final campaigns = _campaigns ?? const [];
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final isMobile = MediaQuery.of(context).size.width < 750;
+
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 12 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -281,66 +284,127 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
           ),
           const SizedBox(height: 16),
           // Search and filter bar
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search campaigns...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); _load(); })
-                        : null,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onSubmitted: (_) => _load(),
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 140,
-                child: DropdownButtonFormField<String>(
-                  initialValue: _statusFilter,
-                  decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'all', child: Text('All statuses')),
-                    DropdownMenuItem(value: 'draft', child: Text('Draft')),
-                    DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
-                    DropdownMenuItem(value: 'live', child: Text('Live')),
-                    DropdownMenuItem(value: 'paused', child: Text('Paused')),
-                    DropdownMenuItem(value: 'ended', child: Text('Ended')),
-                    DropdownMenuItem(value: 'archived', child: Text('Archived')),
+          isMobile
+              ? Column(
+                  children: [
+                    TextField(
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        hintText: 'Search campaigns...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); _load(); })
+                            : null,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onSubmitted: (_) => _load(),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _statusFilter,
+                            decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
+                            items: const [
+                              DropdownMenuItem(value: 'all', child: Text('All statuses')),
+                              DropdownMenuItem(value: 'draft', child: Text('Draft')),
+                              DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
+                              DropdownMenuItem(value: 'live', child: Text('Live')),
+                              DropdownMenuItem(value: 'paused', child: Text('Paused')),
+                              DropdownMenuItem(value: 'ended', child: Text('Ended')),
+                              DropdownMenuItem(value: 'archived', child: Text('Archived')),
+                            ],
+                            onChanged: (value) {
+                              setState(() => _statusFilter = value ?? 'all');
+                              _load();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _typeFilter,
+                            decoration: const InputDecoration(labelText: 'Type', border: OutlineInputBorder()),
+                            items: const [
+                              DropdownMenuItem(value: 'all', child: Text('All types')),
+                              DropdownMenuItem(value: 'seasonal', child: Text('Seasonal')),
+                              DropdownMenuItem(value: 'feature_exploration', child: Text('Feature Exploration')),
+                              DropdownMenuItem(value: 'retention', child: Text('Retention')),
+                              DropdownMenuItem(value: 'referral', child: Text('Referral')),
+                              DropdownMenuItem(value: 'mall_boost', child: Text('Mall Boost')),
+                            ],
+                            onChanged: (value) {
+                              setState(() => _typeFilter = value ?? 'all');
+                              _load();
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
-                  onChanged: (value) {
-                    setState(() => _statusFilter = value ?? 'all');
-                    _load();
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 160,
-                child: DropdownButtonFormField<String>(
-                  initialValue: _typeFilter,
-                  decoration: const InputDecoration(labelText: 'Type', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'all', child: Text('All types')),
-                    DropdownMenuItem(value: 'seasonal', child: Text('Seasonal')),
-                    DropdownMenuItem(value: 'feature_exploration', child: Text('Feature Exploration')),
-                    DropdownMenuItem(value: 'retention', child: Text('Retention')),
-                    DropdownMenuItem(value: 'referral', child: Text('Referral')),
-                    DropdownMenuItem(value: 'mall_boost', child: Text('Mall Boost')),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: 'Search campaigns...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); _load(); })
+                              : null,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        onSubmitted: (_) => _load(),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 140,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _statusFilter,
+                        decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
+                        items: const [
+                          DropdownMenuItem(value: 'all', child: Text('All statuses')),
+                          DropdownMenuItem(value: 'draft', child: Text('Draft')),
+                          DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
+                          DropdownMenuItem(value: 'live', child: Text('Live')),
+                          DropdownMenuItem(value: 'paused', child: Text('Paused')),
+                          DropdownMenuItem(value: 'ended', child: Text('Ended')),
+                          DropdownMenuItem(value: 'archived', child: Text('Archived')),
+                        ],
+                        onChanged: (value) {
+                          setState(() => _statusFilter = value ?? 'all');
+                          _load();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 160,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _typeFilter,
+                        decoration: const InputDecoration(labelText: 'Type', border: OutlineInputBorder()),
+                        items: const [
+                          DropdownMenuItem(value: 'all', child: Text('All types')),
+                          DropdownMenuItem(value: 'seasonal', child: Text('Seasonal')),
+                          DropdownMenuItem(value: 'feature_exploration', child: Text('Feature Exploration')),
+                          DropdownMenuItem(value: 'retention', child: Text('Retention')),
+                          DropdownMenuItem(value: 'referral', child: Text('Referral')),
+                          DropdownMenuItem(value: 'mall_boost', child: Text('Mall Boost')),
+                        ],
+                        onChanged: (value) {
+                          setState(() => _typeFilter = value ?? 'all');
+                          _load();
+                        },
+                      ),
+                    ),
                   ],
-                  onChanged: (value) {
-                    setState(() => _typeFilter = value ?? 'all');
-                    _load();
-                  },
                 ),
-              ),
-            ],
-          ),
           const SizedBox(height: 16),
           // Campaign list
           Expanded(
@@ -1014,8 +1078,8 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
   Widget build(BuildContext context) {
     return Dialog(
       child: Container(
-        width: 680,
-        constraints: const BoxConstraints(maxHeight: 780),
+        width: MediaQuery.of(context).size.width * 0.95,
+        constraints: const BoxConstraints(maxWidth: 680, maxHeight: 780),
         child: Form(
           key: _formKey,
           child: Column(

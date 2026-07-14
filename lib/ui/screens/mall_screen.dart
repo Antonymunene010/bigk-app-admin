@@ -55,8 +55,8 @@ class _MallManagementScreenState extends State<MallManagementScreen> {
               backgroundColor: Theme.of(context).cardColor,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               child: Container(
-                width: 500,
-                constraints: const BoxConstraints(maxHeight: 550),
+                width: MediaQuery.of(context).size.width * 0.95,
+                constraints: const BoxConstraints(maxWidth: 500, maxHeight: 550),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -406,8 +406,8 @@ class _MallManagementScreenState extends State<MallManagementScreen> {
               backgroundColor: Theme.of(context).cardColor,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               child: Container(
-                width: 500,
-                constraints: const BoxConstraints(maxHeight: 650),
+                width: MediaQuery.of(context).size.width * 0.95,
+                constraints: const BoxConstraints(maxWidth: 500, maxHeight: 650),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -834,6 +834,91 @@ class _MallManagementScreenState extends State<MallManagementScreen> {
     }
   }
 
+  Widget _buildCatalogSection(List<MallProduct> products, bool isMobile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(context.tr('catalog'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const SizedBox(width: AdminButtonConstants.spacing),
+            AdminIconButton(
+              icon: Icons.refresh,
+              onPressed: _loadData,
+              tooltip: context.tr('refresh'),
+            ),
+            const Spacer(),
+            AdminSearchField(
+              controller: _productSearchController,
+              hintText: context.tr('search_catalog'),
+              onChanged: (_) => setState(() {}),
+              width: isMobile ? 130 : 200,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        isMobile
+            ? SizedBox(
+                height: 300,
+                child: _ProductTable(products: products, selected: _selectedProduct, onSelect: _handleSelectProduct),
+              )
+            : Expanded(
+                child: _ProductTable(products: products, selected: _selectedProduct, onSelect: _handleSelectProduct),
+              ),
+        if (_selectedProduct != null) ...[
+          const SizedBox(height: 16),
+          _ProductDetailCard(
+            product: _selectedProduct!,
+            onEdit: () => _showEditProductDialog(_selectedProduct!),
+            onRemove: () => _confirmRemoveProduct(_selectedProduct!),
+            onPauseToggle: () => _toggleProductStatus(_selectedProduct!),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildOrdersSection(List<MallOrder> orders, bool isMobile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(context.tr('recent_orders'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const Spacer(),
+            AdminSearchField(
+              controller: _orderSearchController,
+              hintText: context.tr('search_orders'),
+              onChanged: (_) => setState(() {}),
+              width: isMobile ? 130 : 200,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        isMobile
+            ? SizedBox(
+                height: 300,
+                child: _OrdersList(
+                  orders: orders,
+                  selected: _selectedOrder,
+                  onSelect: _handleSelectOrder,
+                ),
+              )
+            : Expanded(
+                child: _OrdersList(
+                  orders: orders,
+                  selected: _selectedOrder,
+                  onSelect: _handleSelectOrder,
+                ),
+              ),
+        if (_selectedOrder != null) ...[
+          const SizedBox(height: 16),
+          _OrderDetailCard(order: _selectedOrder!),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -852,141 +937,101 @@ class _MallManagementScreenState extends State<MallManagementScreen> {
                       (o.customerName?.toLowerCase().contains(orderQuery) ?? false))
         .toList();
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Metrics Cards
-          SizedBox(
-            height: 100,
-            child: _buildMetricsSection(),
-          ),
-          const SizedBox(height: 24),
-          // Main Content - Catalog + Orders
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Left column - Catalog
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(context.tr('catalog'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                          const SizedBox(width: AdminButtonConstants.spacing),
-                          AdminIconButton(
-                            icon: Icons.refresh,
-                            onPressed: _loadData,
-                            tooltip: context.tr('refresh'),
-                          ),
-                          const Spacer(),
-                          AdminSearchField(
-                            controller: _productSearchController,
-                            hintText: context.tr('search_catalog'),
-                            onChanged: (_) => setState(() {}),
-                            width: 200,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Expanded(child: _ProductTable(products: products, selected: _selectedProduct, onSelect: _handleSelectProduct)),
-                      if (_selectedProduct != null) ...[
-                        const SizedBox(height: 16),
-                        _ProductDetailCard(
-                          product: _selectedProduct!,
-                          onEdit: () => _showEditProductDialog(_selectedProduct!),
-                          onRemove: () => _confirmRemoveProduct(_selectedProduct!),
-                          onPauseToggle: () => _toggleProductStatus(_selectedProduct!),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 24),
-                // Right column - Recent Orders (read-only)
-                Expanded(
-                  flex: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(context.tr('recent_orders'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                          const Spacer(),
-                          AdminSearchField(
-                            controller: _orderSearchController,
-                            hintText: context.tr('search_orders'),
-                            onChanged: (_) => setState(() {}),
-                            width: 200,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Expanded(
-                        child: _OrdersList(
-                          orders: orders,
-                          selected: _selectedOrder,
-                          onSelect: _handleSelectOrder,
-                        ),
-                      ),
-                      if (_selectedOrder != null) ...[
-                        const SizedBox(height: 16),
-                        _OrderDetailCard(order: _selectedOrder!),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
+    final isMobile = MediaQuery.of(context).size.width < 750;
+
+    if (isMobile) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildMetricsSection(true),
+            const SizedBox(height: 24),
+            _buildCatalogSection(products, true),
+            const SizedBox(height: 32),
+            _buildOrdersSection(orders, true),
+          ],
+        ),
+      );
+    } else {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 100,
+              child: _buildMetricsSection(false),
             ),
-          ),
-        ],
-      ),
-    );
+            const SizedBox(height: 24),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: _buildCatalogSection(products, false)),
+                  const SizedBox(width: 24),
+                  Expanded(flex: 2, child: _buildOrdersSection(orders, false)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
   }
 
-  Widget _buildMetricsSection() {
+  Widget _buildMetricsSection(bool isMobile) {
+    final cards = [
+      _MetricCard(
+        title: context.tr('metric_total_orders'),
+        value: _metrics['total_orders']?.toString() ?? '0',
+        icon: Icons.shopping_cart_outlined,
+        color: const Color(0xFF3B82F6),
+      ),
+      _MetricCard(
+        title: context.tr('metric_total_volume'),
+        value: '\$${_metrics['total_volume']?.toStringAsFixed(2) ?? '0.00'}',
+        icon: Icons.attach_money_outlined,
+        color: const Color(0xFF10B981),
+      ),
+      _MetricCard(
+        title: context.tr('metric_deliveries'),
+        value: _metrics['delivered_orders']?.toString() ?? '0',
+        icon: Icons.local_shipping_outlined,
+        color: const Color(0xFF8B5CF6),
+      ),
+      _MetricCard(
+        title: context.tr('metric_pending'),
+        value: _metrics['pending_orders']?.toString() ?? '0',
+        icon: Icons.hourglass_empty_outlined,
+        color: const Color(0xFFF59E0B),
+      ),
+    ];
+
+    if (isMobile) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: cards[0]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[1]),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: cards[2]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[3]),
+            ],
+          ),
+        ],
+      );
+    }
+
     return Row(
-      children: [
-        Expanded(
-          child: _MetricCard(
-            title: context.tr('metric_total_orders'),
-            value: _metrics['total_orders']?.toString() ?? '0',
-            icon: Icons.shopping_cart_outlined,
-            color: const Color(0xFF3B82F6),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _MetricCard(
-            title: context.tr('metric_total_volume'),
-            value: '\$${_metrics['total_volume']?.toStringAsFixed(2) ?? '0.00'}',
-            icon: Icons.attach_money_outlined,
-            color: const Color(0xFF10B981),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _MetricCard(
-            title: context.tr('metric_deliveries'),
-            value: _metrics['delivered_orders']?.toString() ?? '0',
-            icon: Icons.local_shipping_outlined,
-            color: const Color(0xFF8B5CF6),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _MetricCard(
-            title: context.tr('metric_pending'),
-            value: _metrics['pending_orders']?.toString() ?? '0',
-            icon: Icons.hourglass_empty_outlined,
-            color: const Color(0xFFF59E0B),
-          ),
-        ),
-      ],
+      children: cards.expand((card) => [Expanded(child: card), const SizedBox(width: 16)]).toList()..removeLast(),
     );
   }
 }

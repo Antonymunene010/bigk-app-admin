@@ -93,18 +93,43 @@ class _TaskSubmissionsScreenState extends State<TaskSubmissionsScreen> {
   }
 
   Widget _buildStats(bool isDark) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+    final cards = [
+      _statCard(context.tr('pending'), _stats!['pending'] ?? 0, Colors.orange, isDark),
+      _statCard(context.tr('approved'), _stats!['approved'] ?? 0, Colors.green, isDark),
+      _statCard(context.tr('rejected'), _stats!['rejected'] ?? 0, Colors.red, isDark),
+      _statCard(context.tr('today'), _stats!['today'] ?? 0, AdminColors.primaryBlue, isDark),
+    ];
+
+    if (isMobile) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(child: cards[0]),
+                const SizedBox(width: 12),
+                Expanded(child: cards[1]),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: cards[2]),
+                const SizedBox(width: 12),
+                Expanded(child: cards[3]),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
-        children: [
-          _statCard(context.tr('pending'), _stats!['pending'] ?? 0, Colors.orange, isDark),
-          const SizedBox(width: 16),
-          _statCard(context.tr('approved'), _stats!['approved'] ?? 0, Colors.green, isDark),
-          const SizedBox(width: 16),
-          _statCard(context.tr('rejected'), _stats!['rejected'] ?? 0, Colors.red, isDark),
-          const SizedBox(width: 16),
-          _statCard(context.tr('today'), _stats!['today'] ?? 0, AdminColors.primaryBlue, isDark),
-        ],
+        children: cards.expand((card) => [Expanded(child: card), const SizedBox(width: 16)]).toList()..removeLast(),
       ),
     );
   }
@@ -215,6 +240,166 @@ class _TaskSubmissionsScreenState extends State<TaskSubmissionsScreen> {
     final id = submission['id'] as int? ?? 0;
     final isSelected = _selectedIds.contains(id);
 
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+
+    final avatar = CircleAvatar(
+      backgroundImage: user?['avatar_url'] != null
+          ? NetworkImage(user!['avatar_url'] as String)
+          : null,
+      child: user?['avatar_url'] == null
+          ? Text((user?['display_name'] as String?)?.substring(0, 1).toUpperCase() ?? '?')
+          : null,
+    );
+
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          user?['display_name'] as String? ?? 'Unknown User',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+          ),
+        ),
+        Text(
+          '@${user?['handle'] ?? 'unknown'}',
+          style: TextStyle(
+            fontSize: 12,
+            color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          task?['title'] as String? ?? 'Unknown Task',
+          style: TextStyle(
+            fontSize: 13,
+            color: AdminColors.primaryBlue,
+          ),
+        ),
+      ],
+    );
+
+    final statusWidget = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: statusColor.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        status == 'approved'
+            ? context.tr('approved').toUpperCase()
+            : status == 'rejected' ? context.tr('rejected').toUpperCase()
+            : context.tr('pending').toUpperCase(),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: statusColor,
+        ),
+      ),
+    );
+
+    final rewardWidget = Text(
+      '+${task?['reward_amount'] ?? 0} KCC Coins',
+      style: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: AdminColors.rewardsAccent,
+      ),
+    );
+
+    if (isMobile) {
+      return Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        color: isDark ? AdminColors.cardSurface : Colors.white,
+        child: InkWell(
+          onTap: () => _showSubmissionDetail(submission),
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (status == 'pending') ...[
+                      Checkbox(
+                        value: isSelected,
+                        onChanged: (v) {
+                          setState(() {
+                            if (v == true) {
+                              _selectedIds.add(id);
+                            } else {
+                              _selectedIds.remove(id);
+                            }
+                          });
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    avatar,
+                    const SizedBox(width: 12),
+                    Expanded(child: details),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    statusWidget,
+                    rewardWidget,
+                  ],
+                ),
+                if (submission['nudged_at'] != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.notifications_active, size: 12, color: Colors.amber),
+                        SizedBox(width: 4),
+                        Text(
+                          'Nudged',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.amber),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (status == 'pending') ...[
+                  const SizedBox(height: 8),
+                  const Divider(),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.cancel, color: Colors.red, size: 18),
+                        label: Text(context.tr('reject'), style: const TextStyle(color: Colors.red)),
+                        onPressed: () => _showRejectDialog(submission),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.check_circle, size: 18),
+                        label: Text(context.tr('approve')),
+                        onPressed: () => _approveSubmission(submission),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: isDark ? AdminColors.cardSurface : Colors.white,
@@ -238,65 +423,13 @@ class _TaskSubmissionsScreenState extends State<TaskSubmissionsScreen> {
                     });
                   },
                 ),
-              CircleAvatar(
-                backgroundImage: user?['avatar_url'] != null
-                    ? NetworkImage(user!['avatar_url'] as String)
-                    : null,
-                child: user?['avatar_url'] == null
-                    ? Text((user?['display_name'] as String?)?.substring(0, 1).toUpperCase() ?? '?')
-                    : null,
-              ),
+              avatar,
               const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      user?['display_name'] as String? ?? 'Unknown User',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : AdminColors.lightTextPrimary,
-                      ),
-                    ),
-                    Text(
-                      '@${user?['handle'] ?? 'unknown'}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      task?['title'] as String? ?? 'Unknown Task',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AdminColors.primaryBlue,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              Expanded(child: details),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      status == 'approved'
-                      ? context.tr('approved').toUpperCase()
-                      : status == 'rejected' ? context.tr('rejected').toUpperCase()
-                      : context.tr('pending').toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: statusColor,
-                      ),
-                    ),
-                  ),
+                  statusWidget,
                   if (submission['nudged_at'] != null) ...[
                     const SizedBox(height: 4),
                     Tooltip(
@@ -322,13 +455,7 @@ class _TaskSubmissionsScreenState extends State<TaskSubmissionsScreen> {
                     ),
                   ],
                   const SizedBox(height: 4),
-                  Text(
-                    '+${task?['reward_amount'] ?? 0} KCC Coins',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AdminColors.rewardsAccent,
-                    ),
-                  ),
+                  rewardWidget,
                 ],
               ),
               if (status == 'pending') ...[
@@ -336,7 +463,7 @@ class _TaskSubmissionsScreenState extends State<TaskSubmissionsScreen> {
                 IconButton(
                   icon: const Icon(Icons.check_circle, color: Colors.green),
                   onPressed: () => _approveSubmission(submission),
-                  tooltip: context.tr('approve_payout'), // Reusing approve payout or add simple 'approve'
+                  tooltip: context.tr('approve_payout'),
                 ),
                 IconButton(
                   icon: const Icon(Icons.cancel, color: Colors.red),
@@ -359,8 +486,9 @@ class _TaskSubmissionsScreenState extends State<TaskSubmissionsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.tr('submission_details')),
-        content: SizedBox(
-          width: 500,
+        content: Container(
+          width: MediaQuery.of(context).size.width * 0.95,
+          constraints: const BoxConstraints(maxWidth: 500),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,

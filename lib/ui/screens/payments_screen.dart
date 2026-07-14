@@ -101,7 +101,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with SingleTickerProvid
           children: [
             // Header with stats
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(MediaQuery.of(context).size.width < 600 ? 16 : 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
