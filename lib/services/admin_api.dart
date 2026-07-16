@@ -126,9 +126,35 @@ class AdminApi {
     }
   }
 
-  Future<List<AdminTransactionSummary>> fetchTransactions() async {
+  Future<List<AdminTransactionSummary>> fetchTransactions({
+    String? search,
+    String? type,
+    String? status,
+    String? fromDate,
+    String? toDate,
+  }) async {
     try {
-      final response = await _client.get('/ledger/transactions');
+      final queryParams = <String, String>{};
+      if (search != null && search.trim().isNotEmpty) {
+        queryParams['search'] = search.trim();
+      }
+      if (type != null && type != 'all') {
+        queryParams['type'] = type;
+      }
+      if (status != null && status != 'all') {
+        queryParams['status'] = status;
+      }
+      if (fromDate != null && fromDate.isNotEmpty) {
+        queryParams['from_date'] = fromDate;
+      }
+      if (toDate != null && toDate.isNotEmpty) {
+        queryParams['to_date'] = toDate;
+      }
+
+      final response = await _client.get(
+        '/ledger/transactions',
+        queryParams: queryParams.isNotEmpty ? queryParams : null,
+      );
       final rawData = response['data'];
       if (rawData == null) return <AdminTransactionSummary>[];
 

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../services/admin_api.dart';
 import '../../services/localization_service.dart';
@@ -14,11 +16,52 @@ class TransactionsScreen extends StatefulWidget {
 class _TransactionsScreenState extends State<TransactionsScreen> {
   String? _typeFilter;
   final searchController = TextEditingController();
+  DateTimeRange? _dateRange;
+  Timer? _debounce;
 
   @override
   void dispose() {
     searchController.dispose();
+    _debounce?.cancel();
     super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      setState(() {});
+    });
+  }
+
+  void _clearDateRange() {
+    setState(() {
+      _dateRange = null;
+    });
+  }
+
+  Future<void> _selectDateRange() async {
+    final DateTimeRange? picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDateRange: _dateRange,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: const Color(0xFFF59E0B),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null && picked != _dateRange) {
+      setState(() {
+        _dateRange = picked;
+      });
+    }
   }
 
   Color _typeColor(String type) {
@@ -69,7 +112,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return Container(
       color: isDark ? AdminColors.darkBackground : AdminColors.lightBackground,
       child: FutureBuilder<List<AdminTransactionSummary>>(
-        future: AdminApi.instance.fetchTransactions(),
+        future: AdminApi.instance.fetchTransactions(
+          search: searchController.text,
+          type: _typeFilter,
+          fromDate: _dateRange != null ? DateFormat('yyyy-MM-dd').format(_dateRange!.start) : null,
+          toDate: _dateRange != null ? DateFormat('yyyy-MM-dd').format(_dateRange!.end) : null,
+        ),
         builder: (context, snapshot) {
           // Show loading indicator while waiting
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -113,15 +161,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           }
           
           // Get data (may be empty list)
-          final allTransactions = snapshot.data ?? [];
-          final query = searchController.text.toLowerCase();
-          final transactions = allTransactions
-              .where((tx) => _typeFilter == null || tx.type == _typeFilter)
-              .where((tx) => 
-                  tx.id.toLowerCase().contains(query) || 
-                  tx.counterparty.toLowerCase().contains(query) ||
-                  tx.description.toLowerCase().contains(query))
-              .toList();
+          final transactions = snapshot.data ?? [];
           return Padding(
             padding: EdgeInsets.all(MediaQuery.of(context).size.width < 600 ? 16 : 24),
             child: Column(
@@ -193,13 +233,54 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         ],
                       ),
                 const SizedBox(height: 16),
-                TextField(
-                  controller: searchController,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: '${context.tr('search')} ${context.tr('transactions').toLowerCase()}...',
-                    prefixIcon: const Icon(Icons.search),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: searchController,
+                        onChanged: _onSearchChanged,
+                        decoration: InputDecoration(
+                          hintText: '${context.tr('search')} ${context.tr('transactions').toLowerCase()}...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () {
+                                    searchController.clear();
+                                    setState(() {});
+                                  },
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton.icon(
+                      onPressed: _selectDateRange,
+                      icon: const Icon(Icons.date_range, color: Color(0xFFF59E0B)),
+                      label: Text(
+                        _dateRange == null
+                            ? context.tr('date_range')
+                            : '${DateFormat('MM/dd').format(_dateRange!.start)} - ${DateFormat('MM/dd').format(_dateRange!.end)}',
+                        style: const TextStyle(color: Color(0xFFF59E0B)),
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: const Color(0xFFF59E0B).withValues(alpha: 0.5)),
+                        ),
+                      ),
+                    ),
+                    if (_dateRange != null) ...[
+                      const SizedBox(width: 4),
+                      IconButton(
+                        icon: const Icon(Icons.clear, color: Colors.redAccent),
+                        onPressed: _clearDateRange,
+                        tooltip: 'Clear Date Filter',
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Expanded(
