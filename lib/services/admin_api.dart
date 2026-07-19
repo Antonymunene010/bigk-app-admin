@@ -132,6 +132,9 @@ class AdminApi {
     String? status,
     String? fromDate,
     String? toDate,
+    String? userIdEmail,
+    double? minAmount,
+    double? maxAmount,
   }) async {
     try {
       final queryParams = <String, String>{};
@@ -149,6 +152,15 @@ class AdminApi {
       }
       if (toDate != null && toDate.isNotEmpty) {
         queryParams['to_date'] = toDate;
+      }
+      if (userIdEmail != null && userIdEmail.trim().isNotEmpty) {
+        queryParams['user_id_email'] = userIdEmail.trim();
+      }
+      if (minAmount != null) {
+        queryParams['min_amount'] = minAmount.toString();
+      }
+      if (maxAmount != null) {
+        queryParams['max_amount'] = maxAmount.toString();
       }
 
       final response = await _client.get(

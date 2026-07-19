@@ -21,6 +21,7 @@ import '../screens/transactions_screen.dart';
 import '../screens/users_screen.dart';
 import '../screens/app_settings_screen.dart';
 import '../screens/support_submissions_screen.dart';
+import '../widgets/desktop_experience_banner.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key, this.onLogout});
@@ -441,27 +442,34 @@ class _AdminShellState extends State<AdminShell> {
               ),
             )
           : null,
-      body: Row(
+      body: Column(
         children: [
-          if (!useDrawer)
-            useExpanded
-                ? _buildExpandedSidebar(destinations, isDark)
-                : _buildCompactRail(destinations, isDark),
+          const DesktopExperienceBanner(),
           Expanded(
-            child: Column(
+            child: Row(
               children: [
-                _TopBar(
-                  onSearch: (value) {},
-                  onLogout: widget.onLogout,
-                  notificationCount: _unreadNudgeCount,
-                  onOpenNotifications: _openAlertCenter,
-                  bellIconKey: _bellIconKey,
-                  onMenuPressed: useDrawer
-                      ? () => _scaffoldKey.currentState?.openDrawer()
-                      : null,
-                  compact: context.isMobile,
+                if (!useDrawer)
+                  useExpanded
+                      ? _buildExpandedSidebar(destinations, isDark)
+                      : _buildCompactRail(destinations, isDark),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _TopBar(
+                        onSearch: (value) {},
+                        onLogout: widget.onLogout,
+                        notificationCount: _unreadNudgeCount,
+                        onOpenNotifications: _openAlertCenter,
+                        bellIconKey: _bellIconKey,
+                        onMenuPressed: useDrawer
+                            ? () => _scaffoldKey.currentState?.openDrawer()
+                            : null,
+                        compact: context.isMobile,
+                      ),
+                      Expanded(child: _buildPage(_index)),
+                    ],
+                  ),
                 ),
-                Expanded(child: _buildPage(_index)),
               ],
             ),
           ),

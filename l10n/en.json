@@ -507,5 +507,11 @@
   "wallet_id_or_handle": "Wallet id or handle",
   "weekly_excel": "Weekly excel",
   "x_per_user": "X per user",
-  "xp_reward_helper": "Xp reward helper"
+  "xp_reward_helper": "Xp reward helper",
+  "filter_by_user_id_email": "Filter by User ID/Email",
+  "min_amount": "Min Amount",
+  "max_amount": "Max Amount",
+  "advanced_filters": "Advanced Filters",
+  "amount_range": "Amount Range",
+  "user_id_email": "User ID / Email"
 }

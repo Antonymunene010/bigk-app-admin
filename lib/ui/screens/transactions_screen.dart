@@ -16,12 +16,19 @@ class TransactionsScreen extends StatefulWidget {
 class _TransactionsScreenState extends State<TransactionsScreen> {
   String? _typeFilter;
   final searchController = TextEditingController();
+  final userIdEmailController = TextEditingController();
+  final minAmountController = TextEditingController();
+  final maxAmountController = TextEditingController();
   DateTimeRange? _dateRange;
+  bool _showAdvancedFilters = false;
   Timer? _debounce;
 
   @override
   void dispose() {
     searchController.dispose();
+    userIdEmailController.dispose();
+    minAmountController.dispose();
+    maxAmountController.dispose();
     _debounce?.cancel();
     super.dispose();
   }
@@ -117,6 +124,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           type: _typeFilter,
           fromDate: _dateRange != null ? DateFormat('yyyy-MM-dd').format(_dateRange!.start) : null,
           toDate: _dateRange != null ? DateFormat('yyyy-MM-dd').format(_dateRange!.end) : null,
+          userIdEmail: userIdEmailController.text,
+          minAmount: double.tryParse(minAmountController.text),
+          maxAmount: double.tryParse(maxAmountController.text),
         ),
         builder: (context, snapshot) {
           // Show loading indicator while waiting
@@ -280,8 +290,232 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         tooltip: 'Clear Date Filter',
                       ),
                     ],
+                    const SizedBox(width: 12),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: _showAdvancedFilters
+                            ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
+                            : (isDark ? Colors.white10 : const Color(0xFFF1F5F9)),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _showAdvancedFilters
+                              ? const Color(0xFFF59E0B)
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: IconButton(
+                        icon: Icon(
+                          _showAdvancedFilters ? Icons.tune : Icons.tune_outlined,
+                          color: _showAdvancedFilters ? const Color(0xFFF59E0B) : (isDark ? Colors.white70 : AdminColors.lightTextSecondary),
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _showAdvancedFilters = !_showAdvancedFilters;
+                          });
+                        },
+                        tooltip: context.tr('advanced_filters'),
+                      ),
+                    ),
                   ],
                 ),
+                if (_showAdvancedFilters) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: isDark ? AdminColors.cardSurface : AdminColors.lightCardSurface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark ? Colors.white10 : AdminTheme.cardBorderColor(context),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.filter_list_rounded, color: Color(0xFFF59E0B), size: 20),
+                                const SizedBox(width: 8),
+                                Text(
+                                  context.tr('advanced_filters'),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (userIdEmailController.text.isNotEmpty ||
+                                minAmountController.text.isNotEmpty ||
+                                maxAmountController.text.isNotEmpty)
+                              TextButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    userIdEmailController.clear();
+                                    minAmountController.clear();
+                                    maxAmountController.clear();
+                                  });
+                                },
+                                icon: const Icon(Icons.clear_all, size: 16),
+                                label: Text(context.tr('clear_filters')),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  foregroundColor: Colors.redAccent,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        if (isMobile)
+                          Column(
+                            children: [
+                              TextField(
+                                controller: userIdEmailController,
+                                onChanged: _onSearchChanged,
+                                decoration: InputDecoration(
+                                  labelText: context.tr('user_id_email'),
+                                  hintText: 'Enter ID or Email...',
+                                  prefixIcon: const Icon(Icons.person_outline),
+                                  suffixIcon: userIdEmailController.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(Icons.clear),
+                                          onPressed: () {
+                                            userIdEmailController.clear();
+                                            setState(() {});
+                                          },
+                                        )
+                                      : null,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: minAmountController,
+                                      onChanged: _onSearchChanged,
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      decoration: InputDecoration(
+                                        labelText: context.tr('min_amount'),
+                                        hintText: '0.00',
+                                        prefixIcon: const Icon(Icons.arrow_downward),
+                                        suffixIcon: minAmountController.text.isNotEmpty
+                                            ? IconButton(
+                                                icon: const Icon(Icons.clear),
+                                                onPressed: () {
+                                                  minAmountController.clear();
+                                                  setState(() {});
+                                                },
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: maxAmountController,
+                                      onChanged: _onSearchChanged,
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      decoration: InputDecoration(
+                                        labelText: context.tr('max_amount'),
+                                        hintText: 'Any',
+                                        prefixIcon: const Icon(Icons.arrow_upward),
+                                        suffixIcon: maxAmountController.text.isNotEmpty
+                                            ? IconButton(
+                                                icon: const Icon(Icons.clear),
+                                                onPressed: () {
+                                                  maxAmountController.clear();
+                                                  setState(() {});
+                                                },
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          )
+                        else
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: TextField(
+                                  controller: userIdEmailController,
+                                  onChanged: _onSearchChanged,
+                                  decoration: InputDecoration(
+                                    labelText: context.tr('user_id_email'),
+                                    hintText: 'Enter ID or Email...',
+                                    prefixIcon: const Icon(Icons.person_outline),
+                                    suffixIcon: userIdEmailController.text.isNotEmpty
+                                        ? IconButton(
+                                            icon: const Icon(Icons.clear),
+                                            onPressed: () {
+                                              userIdEmailController.clear();
+                                              setState(() {});
+                                            },
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextField(
+                                  controller: minAmountController,
+                                  onChanged: _onSearchChanged,
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  decoration: InputDecoration(
+                                    labelText: context.tr('min_amount'),
+                                    hintText: '0.00',
+                                    prefixIcon: const Icon(Icons.arrow_downward),
+                                    suffixIcon: minAmountController.text.isNotEmpty
+                                        ? IconButton(
+                                            icon: const Icon(Icons.clear),
+                                            onPressed: () {
+                                              minAmountController.clear();
+                                              setState(() {});
+                                            },
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextField(
+                                  controller: maxAmountController,
+                                  onChanged: _onSearchChanged,
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  decoration: InputDecoration(
+                                    labelText: context.tr('max_amount'),
+                                    hintText: 'Any',
+                                    prefixIcon: const Icon(Icons.arrow_upward),
+                                    suffixIcon: maxAmountController.text.isNotEmpty
+                                        ? IconButton(
+                                            icon: const Icon(Icons.clear),
+                                            onPressed: () {
+                                              maxAmountController.clear();
+                                              setState(() {});
+                                            },
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Expanded(
                   child: transactions.isEmpty

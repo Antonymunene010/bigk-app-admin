@@ -317,5 +317,11 @@
   "failed_to_reject": "拒绝失败",
   "error_dispatch": "发货出错",
   "error_confirm_order": "确认订单出错",
-  "error_mark_delivered": "确认送达出错"
+  "error_mark_delivered": "确认送达出错",
+  "filter_by_user_id_email": "按用户 ID/邮箱筛选",
+  "min_amount": "最小金额",
+  "max_amount": "最大金额",
+  "advanced_filters": "高级筛选",
+  "amount_range": "金额范围",
+  "user_id_email": "用户 ID / 邮箱"
 }
