@@ -38,13 +38,12 @@ class _DesktopExperienceBannerState extends State<DesktopExperienceBanner> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
-                  Icons.laptop_mac_rounded,
-                  color: Colors.white,
-                  size: 18,
+                child: const Text(
+                  '💻',
+                  style: TextStyle(fontSize: 14),
                 ),
               ),
               const SizedBox(width: 12),
@@ -69,15 +68,20 @@ class _DesktopExperienceBannerState extends State<DesktopExperienceBanner> {
                     });
                   },
                   child: Container(
-                    padding: const EdgeInsets.all(6),
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.25),
+                      color: Colors.black.withValues(alpha: 0.3),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      color: Colors.white,
-                      size: 16,
+                    child: const Text(
+                      '✕',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
