@@ -121242,7 +121242,7 @@ case"reward":return B.Xw
 case"transfer":return B.w3
 default:return B.w1}},
 akZ(a){var s,r=J.aV(a)
-if(B.c.m(r,"500")||B.c.m(r,"Server Error"))return"Could not search transactions right now. Please verify the handle/email or try again."
+if(B.c.m(r,"500")||B.c.m(r,"Server Error"))return"Incorrect username or email. Please check the handle and try again."
 if(B.c.m(r,"404")||B.c.m(r,"Not Found"))return"No user or transaction records matched your search."
 s=A.ci("^(Exception|ApiException):\\s*",!0,!1)
 return A.cb(r,s,"")},
@@ -121282,7 +121282,7 @@ m=r.a.a.length!==0?A.cz(f,f,f,B.ed,f,f,new A.aVY(g),f,f,f,f):f
 m=A.a4(A.bH(f,B.N,!1,f,!0,B.m,f,A.bM(),r,f,f,f,f,f,2,A.cx(f,f,f,f,f,f,f,f,!0,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,q+" "+p.toLowerCase()+"...",f,f,f,f,f,f,f,f,f,!0,!0,f,B.l1,f,f,f,f,f,f,m,f,f,f,f,f),B.u,!0,f,!0,f,!1,f,B.O,f,f,f,f,f,f,f,f,1,f,f,!1,d,f,f,f,new A.aVZ(g),f,!1,f,f,!1,f,!0,f,B.y,f,f,f,f,f,f,f,f,f,f,f,f,!0,B.C,f,B.W,f,f,f,f),1)
 p=g.gag2()
 q=A.ee(B.we,B.aoT,p,A.dN(f,f,B.aH,f,f,f,f,f,f,f,f,f,f,B.bZ,f,new A.ck(A.a7(12),B.t),f,f,f,f,f))
-q=A.b([m,B.a9,q,B.a9,A.iS(B.YV,A.i(g.x==null?A.k(a8).t(0,"date_range"):A.hs("MM/dd",f).ev(g.x.a)+" - "+A.hs("MM/dd",f).ev(g.x.b),f,f,f,f,B.akC,f,f,f),g.gavm(),A.lm(f,f,f,f,f,f,f,f,f,f,f,f,B.bZ,f,new A.ck(A.a7(12),new A.aP(B.aH.aA(0.5),1,B.B,-1)),f,f,f,f,f))],a7)
+q=A.b([m,B.a9,q,B.a9,A.iS(B.YV,A.i(g.x==null?"Date Range":A.hs("MM/dd",f).ev(g.x.a)+" - "+A.hs("MM/dd",f).ev(g.x.b),f,f,f,f,B.akC,f,f,f),g.gavm(),A.lm(f,f,f,f,f,f,f,f,f,f,f,f,B.bZ,f,new A.ck(A.a7(12),new A.aP(B.aH.aA(0.5),1,B.B,-1)),f,f,f,f,f))],a7)
 if(g.x!=null)B.b.S(q,A.b([B.ds,A.cz(f,f,f,B.Yo,f,f,g.gai_(),f,f,f,"Clear Date Filter")],a7))
 q.push(B.a9)
 if(g.y)m=B.aH.aA(0.15)

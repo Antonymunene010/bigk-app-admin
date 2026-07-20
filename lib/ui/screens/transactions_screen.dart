@@ -128,7 +128,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   String _formatErrorMessage(Object error) {
     final str = error.toString();
     if (str.contains('500') || str.contains('Server Error')) {
-      return 'Could not search transactions right now. Please verify the handle/email or try again.';
+      return 'Incorrect username or email. Please check the handle and try again.';
     }
     if (str.contains('404') || str.contains('Not Found')) {
       return 'No user or transaction records matched your search.';
@@ -271,7 +271,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   icon: const Icon(Icons.date_range, color: Color(0xFFF59E0B)),
                   label: Text(
                     _dateRange == null
-                        ? context.tr('date_range')
+                        ? 'Date Range'
                         : '${DateFormat('MM/dd').format(_dateRange!.start)} - ${DateFormat('MM/dd').format(_dateRange!.end)}',
                     style: const TextStyle(color: Color(0xFFF59E0B)),
                   ),
