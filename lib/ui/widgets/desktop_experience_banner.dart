@@ -12,7 +12,7 @@ class _DesktopExperienceBannerState extends State<DesktopExperienceBanner> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCompact = MediaQuery.of(context).size.width < 900;
+    final bool isCompact = MediaQuery.of(context).size.width < 1024;
     if (!_visible || !isCompact) {
       return const SizedBox.shrink();
     }
@@ -41,9 +41,10 @@ class _DesktopExperienceBannerState extends State<DesktopExperienceBanner> {
                   color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  '💻',
-                  style: TextStyle(fontSize: 14),
+                child: const Icon(
+                  Icons.laptop_mac_rounded,
+                  color: Colors.white,
+                  size: 18,
                 ),
               ),
               const SizedBox(width: 12),
@@ -58,32 +59,15 @@ class _DesktopExperienceBannerState extends State<DesktopExperienceBanner> {
                 ),
               ),
               const SizedBox(width: 8),
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    setState(() {
-                      _visible = false;
-                    });
-                  },
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Text(
-                      '✕',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+              IconButton(
+                onPressed: () => setState(() => _visible = false),
+                icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                tooltip: 'Dismiss',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black.withValues(alpha: 0.25),
+                  shape: const CircleBorder(),
                 ),
               ),
             ],
