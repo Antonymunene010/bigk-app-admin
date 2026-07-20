@@ -125,6 +125,17 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     }
   }
 
+  String _formatErrorMessage(Object error) {
+    final str = error.toString();
+    if (str.contains('500') || str.contains('Server Error')) {
+      return 'Could not search transactions right now. Please verify the handle/email or try again.';
+    }
+    if (str.contains('404') || str.contains('Not Found')) {
+      return 'No user or transaction records matched your search.';
+    }
+    return str.replaceAll(RegExp(r'^(Exception|ApiException):\s*'), '');
+  }
+
   String _formatRelativeTime(DateTime timestamp) {
     final diff = DateTime.now().difference(timestamp);
     if (diff.inMinutes < 1) return context.tr('just_now');
@@ -549,10 +560,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            snapshot.error.toString(),
+                            _formatErrorMessage(snapshot.error!),
                             style: TextStyle(
                               color: isDark ? Colors.white54 : AdminColors.lightTextSecondary,
-                              fontSize: 12,
+                              fontSize: 13,
                             ),
                             textAlign: TextAlign.center,
                           ),
