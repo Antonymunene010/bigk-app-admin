@@ -1024,8 +1024,16 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     List<Map<String, dynamic>> settings,
     bool isDark,
   ) {
+    // Custom friendly titles map
+    const customTitles = {
+      'email_reward_submitted': 'Email Task Submission Received',
+      'email_reward_received': 'Email Reward Received (Automatic)',
+      'email_reward_approved': 'Email Reward Approved',
+      'email_reward_rejected': 'Email Reward Rejected',
+    };
+
     // Create a friendly title from template name
-    final title = templateName
+    final title = customTitles[templateName] ?? templateName
         .split('_')
         .map(
           (w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '',
