@@ -933,6 +933,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
       // Skip merchant-specific templates (shouldn't be in BigK admin)
       if (isMerchantTemplate(key)) continue;
 
+      // Skip redundant email_reward_approved template (consolidated into Email Reward Received)
+      if (key.startsWith('email_reward_approved_')) continue;
+
       // Extract template name from key (e.g., 'email_invite_subject' -> 'email_invite')
       // Known field suffixes that should be stripped to get the template name
       // Order matters: longer/more specific suffixes first!
@@ -1027,8 +1030,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
     // Custom friendly titles map
     const customTitles = {
       'email_reward_submitted': 'Email Task Submission Received',
-      'email_reward_received': 'Email Reward Received (Automatic)',
-      'email_reward_approved': 'Email Reward Approved',
+      'email_reward_received': 'Email Reward Received',
       'email_reward_rejected': 'Email Reward Rejected',
     };
 
