@@ -124,7 +124,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with SingleTickerProvid
                             ),
                             _StatChip(
                               label: context.tr('total'),
-                              value: '${totalAmount.toStringAsFixed(0)} K∘',
+                              value: '${totalAmount.toStringAsFixed(0)} KCC',
                               color: Colors.white,
                             ),
                           ],
@@ -146,7 +146,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with SingleTickerProvid
                             // Stats chips
                             _StatChip(
                               label: context.tr('total'),
-                              value: '${totalAmount.toStringAsFixed(0)} K∘',
+                              value: '${totalAmount.toStringAsFixed(0)} KCC',
                               color: Colors.white,
                             ),
                           ],
@@ -811,7 +811,7 @@ class _PaymentCard extends StatelessWidget {
     final bool isMobileCard = MediaQuery.of(context).size.width < 600;
 
     String cleanAmount(String rawAmount, bool short) {
-      String cleaned = rawAmount.replaceAll('KCC Coins', short ? 'K∘' : 'KCC Coins');
+      String cleaned = rawAmount.replaceAll('KCC Coins', short ? 'KCC' : 'KCC Coins');
       final regExp = RegExp(r'([-+]?\d+\.?\d*)');
       cleaned = cleaned.replaceAllMapped(regExp, (match) {
         final val = double.tryParse(match[1]!) ?? 0.0;

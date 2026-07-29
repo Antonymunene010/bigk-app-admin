@@ -678,7 +678,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    '${tx.amount} K∘',
+                                    '${tx.amount} KCC',
                                     style: TextStyle(
                                       color: color,
                                       fontWeight: FontWeight.w700,

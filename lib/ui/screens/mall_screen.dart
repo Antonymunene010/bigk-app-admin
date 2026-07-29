@@ -127,7 +127,7 @@ class _MallManagementScreenState extends State<MallManagementScreen> {
                                     controller: priceController,
                                     decoration: InputDecoration(
                                       labelText: context.tr('price'),
-                                      suffixText: 'K∘',
+                                      suffixText: 'KCC',
                                       filled: true,
                                       fillColor: Colors.white.withValues(alpha: 0.05),
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -481,7 +481,7 @@ class _MallManagementScreenState extends State<MallManagementScreen> {
                                     decoration: InputDecoration(
                                       labelText: '${context.tr('price')} *',
                                       hintText: 'e.g. 420',
-                                      suffixText: 'K∘',
+                                      suffixText: 'KCC',
                                       filled: true,
                                       fillColor: Colors.white.withValues(alpha: 0.05),
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),

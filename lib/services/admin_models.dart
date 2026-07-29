@@ -17,7 +17,7 @@ String formatKccCoins(dynamic value) {
   if (value is num) {
     parsedValue = value.toDouble();
   } else if (value is String) {
-    final cleanStr = value.replaceAll('KCC Coins', '').replaceAll('K∘', '').trim();
+    final cleanStr = value.replaceAll('KCC Coins', '').replaceAll('KCC', '').replaceAll('K∘', '').trim();
     parsedValue = double.tryParse(cleanStr) ?? 0.0;
   }
   String formatted = parsedValue.toStringAsFixed(4);
