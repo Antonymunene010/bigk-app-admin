@@ -435,6 +435,14 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
   }
 }
 
+String _capitalize(String text) {
+  if (text.trim().isEmpty) return text;
+  return text.replaceAll('_', ' ').split(' ').map((word) {
+    if (word.isEmpty) return word;
+    return word[0].toUpperCase() + word.substring(1).toLowerCase();
+  }).join(' ');
+}
+
 class _InfoChip extends StatelessWidget {
   const _InfoChip({required this.icon, required this.label});
 
@@ -565,7 +573,7 @@ class _CampaignCard extends StatelessWidget {
             spacing: 10,
             runSpacing: 8,
             children: [
-              _InfoChip(icon: Icons.category_outlined, label: campaign.type.replaceAll('_', ' ')),
+              _InfoChip(icon: Icons.category_outlined, label: _capitalize(campaign.type)),
               _InfoChip(icon: Icons.task_alt, label: '${campaign.tasksCount} missions'),
               if (campaign.startsAt != null) _InfoChip(icon: Icons.play_arrow, label: 'Starts ${DateFormat('MMM d').format(campaign.startsAt!)}'),
               if (campaign.endsAt != null) _InfoChip(icon: Icons.flag_outlined, label: 'Ends ${DateFormat('MMM d').format(campaign.endsAt!)}'),
@@ -1076,10 +1084,14 @@ class _CampaignDialogState extends State<_CampaignDialog> with TickerProviderSta
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final maxModalHeight = screenHeight * 0.7 < 570.0 ? screenHeight * 0.7 : 570.0;
+
     return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
         width: MediaQuery.of(context).size.width * 0.95,
-        constraints: const BoxConstraints(maxWidth: 680, maxHeight: 780),
+        constraints: BoxConstraints(maxWidth: 640, maxHeight: maxModalHeight),
         child: Form(
           key: _formKey,
           child: Column(
