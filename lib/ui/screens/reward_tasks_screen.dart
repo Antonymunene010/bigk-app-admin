@@ -965,6 +965,7 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
 
                       // Reward and Claims
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: TextFormField(
@@ -987,6 +988,7 @@ class _CreateTaskDialogState extends State<_CreateTaskDialog> {
                               controller: _maxClaimsController,
                               decoration: InputDecoration(
                                 labelText: context.tr('max_claims_user'),
+                                prefixIcon: const Icon(Icons.repeat_outlined),
                                 helperText: _taskType == 'daily_checkin' ? context.tr('per_day') : context.tr('total'),
                               ),
                               keyboardType: TextInputType.number,
@@ -1617,13 +1619,14 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
 
                       // Reward and Claims
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: TextFormField(
                               controller: _rewardController,
-                              decoration: const InputDecoration(
-                                labelText: 'Reward Amount (KCC) *',
-                                prefixIcon: Icon(Icons.monetization_on_outlined),
+                              decoration: InputDecoration(
+                                labelText: '${context.tr('reward_amount_kcc')} *',
+                                prefixIcon: const Icon(Icons.monetization_on_outlined),
                               ),
                               keyboardType: TextInputType.number,
                               validator: (v) {
@@ -1638,7 +1641,8 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
                             child: TextFormField(
                               controller: _maxClaimsController,
                               decoration: InputDecoration(
-                                labelText: 'Max Claims/User',
+                                labelText: context.tr('max_claims_user'),
+                                prefixIcon: const Icon(Icons.repeat_outlined),
                                 helperText: widget.task.taskType == 'daily_checkin' ? 'Per day' : 'Total',
                               ),
                               keyboardType: TextInputType.number,
