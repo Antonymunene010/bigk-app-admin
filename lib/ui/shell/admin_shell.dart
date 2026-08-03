@@ -691,19 +691,20 @@ class _TopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          SizedBox(width: compact ? 8 : 24),
+          const Spacer(),
           if (!compact) ...[
             SizedBox(
-              width: 320,
+              width: 280,
               child: TextField(
                 onChanged: onSearch,
                 decoration: InputDecoration(
                   hintText: context.tr('search'),
                   prefixIcon: const Icon(Icons.search),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 16),
             // Language toggle
             Container(
               decoration: BoxDecoration(
@@ -803,8 +804,7 @@ class _TopBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-          ] else
-            const Spacer(),
+          ],
           Container(
             key: bellIconKey,
             decoration: BoxDecoration(
@@ -865,12 +865,14 @@ class _AvatarMenuButton extends StatelessWidget {
 
   void _showChangePasswordDialog(BuildContext context) {
     final passwordController = TextEditingController();
+    bool isPasswordVisible = false;
     bool isSaving = false;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Text('Change Admin Password'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -880,10 +882,15 @@ class _AvatarMenuButton extends StatelessWidget {
               const SizedBox(height: 16),
               TextField(
                 controller: passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
+                obscureText: !isPasswordVisible,
+                decoration: InputDecoration(
                   labelText: 'New Password',
-                  prefixIcon: Icon(Icons.lock_reset),
+                  prefixIcon: const Icon(Icons.lock_reset),
+                  suffixIcon: IconButton(
+                    icon: Icon(isPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setDialogState(() => isPasswordVisible = !isPasswordVisible),
+                    tooltip: isPasswordVisible ? 'Hide password' : 'Show password',
+                  ),
                 ),
               ),
             ],
@@ -932,6 +939,78 @@ class _AvatarMenuButton extends StatelessWidget {
     );
   }
 
+  void _showProfileDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.2),
+              child: Icon(Icons.person, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(width: 12),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Admin Profile', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text('System Administrator', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Divider(),
+            const SizedBox(height: 8),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.badge_outlined),
+              title: Text('Role', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              subtitle: Text('Super Admin (Platform)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            ),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.email_outlined),
+              title: Text('Account Email', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              subtitle: Text('admin@bigkpay.com', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+            ),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.security),
+              title: Text('Status', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              subtitle: Text('Active & Verified', style: TextStyle(fontSize: 14, color: Colors.green, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _showChangePasswordDialog(context);
+            },
+            icon: const Icon(Icons.lock_reset, size: 18),
+            label: const Text('Change Password'),
+          ),
+          if (onLogout != null)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () {
+                Navigator.pop(ctx);
+                onLogout!();
+              },
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Sign Out'),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
@@ -942,8 +1021,10 @@ class _AvatarMenuButton extends StatelessWidget {
       onSelected: (value) {
         if (value == 'SignOut' && onLogout != null) {
           onLogout!();
-        } else if (value == 'ChangePassword' || value == 'Profile') {
+        } else if (value == 'ChangePassword') {
           _showChangePasswordDialog(context);
+        } else if (value == 'Profile') {
+          _showProfileDialog(context);
         }
       },
       itemBuilder: (context) => [
