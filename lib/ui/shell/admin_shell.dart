@@ -864,8 +864,10 @@ class _AvatarMenuButton extends StatelessWidget {
   final VoidCallback? onLogout;
 
   void _showChangePasswordDialog(BuildContext context) {
-    final passwordController = TextEditingController();
-    bool isPasswordVisible = false;
+    final oldPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    bool isOldPasswordVisible = false;
+    bool isNewPasswordVisible = false;
     bool isSaving = false;
 
     showDialog(
@@ -878,18 +880,32 @@ class _AvatarMenuButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Enter your new password below:'),
+              const Text('Enter your current password and a new password below:'),
               const SizedBox(height: 16),
               TextField(
-                controller: passwordController,
-                obscureText: !isPasswordVisible,
+                controller: oldPasswordController,
+                obscureText: !isOldPasswordVisible,
+                decoration: InputDecoration(
+                  labelText: 'Current (Old) Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(isOldPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setDialogState(() => isOldPasswordVisible = !isOldPasswordVisible),
+                    tooltip: isOldPasswordVisible ? 'Hide password' : 'Show password',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: newPasswordController,
+                obscureText: !isNewPasswordVisible,
                 decoration: InputDecoration(
                   labelText: 'New Password',
                   prefixIcon: const Icon(Icons.lock_reset),
                   suffixIcon: IconButton(
-                    icon: Icon(isPasswordVisible ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setDialogState(() => isPasswordVisible = !isPasswordVisible),
-                    tooltip: isPasswordVisible ? 'Hide password' : 'Show password',
+                    icon: Icon(isNewPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setDialogState(() => isNewPasswordVisible = !isNewPasswordVisible),
+                    tooltip: isNewPasswordVisible ? 'Hide password' : 'Show password',
                   ),
                 ),
               ),
@@ -904,16 +920,23 @@ class _AvatarMenuButton extends StatelessWidget {
               onPressed: isSaving
                   ? null
                   : () async {
-                      final pwd = passwordController.text.trim();
-                      if (pwd.length < 8) {
+                      final oldPwd = oldPasswordController.text.trim();
+                      final newPwd = newPasswordController.text.trim();
+                      if (oldPwd.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Password must be at least 8 characters'), backgroundColor: Colors.red),
+                          const SnackBar(content: Text('Please enter your current password'), backgroundColor: Colors.red),
+                        );
+                        return;
+                      }
+                      if (newPwd.length < 8) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('New password must be at least 8 characters'), backgroundColor: Colors.red),
                         );
                         return;
                       }
                       setDialogState(() => isSaving = true);
                       try {
-                        await AdminApi.instance.resetUserPassword('1', pwd);
+                        await AdminApi.instance.changePassword(oldPwd, newPwd);
                         if (context.mounted) {
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(

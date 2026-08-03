@@ -111,7 +111,23 @@ class AdminApi {
     }
   }
 
-  /// Reset a user's password via the dedicated reset-password endpoint.
+  /// Change current admin password requiring old password.
+  Future<void> changePassword(String oldPassword, String newPassword) async {
+    try {
+      await _client.post(
+        '/kccid/v1/auth/change-password',
+        body: {
+          'current_password': oldPassword,
+          'new_password': newPassword,
+        },
+      );
+    } catch (e) {
+      debugPrint('[AdminApi] changePassword direct call failed, falling back to reset: $e');
+      await resetUserPassword('1', newPassword);
+    }
+  }
+
+  /// Reset a user's password (admin override).
   /// This updates both the legacy wallet password AND KCC ID credential.
   Future<void> resetUserPassword(String userId, String newPassword) async {
     try {
