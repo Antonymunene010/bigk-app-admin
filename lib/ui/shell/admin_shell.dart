@@ -693,7 +693,8 @@ class _TopBar extends StatelessWidget {
           ),
           SizedBox(width: compact ? 8 : 24),
           if (!compact) ...[
-            Expanded(
+            SizedBox(
+              width: 320,
               child: TextField(
                 onChanged: onSearch,
                 decoration: InputDecoration(
@@ -702,7 +703,7 @@ class _TopBar extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            const Spacer(),
             // Language toggle
             Container(
               decoration: BoxDecoration(
@@ -862,6 +863,75 @@ class _AvatarMenuButton extends StatelessWidget {
   final ThemeData theme;
   final VoidCallback? onLogout;
 
+  void _showChangePasswordDialog(BuildContext context) {
+    final passwordController = TextEditingController();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Change Admin Password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Enter your new password below:'),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New Password',
+                  prefixIcon: Icon(Icons.lock_reset),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final pwd = passwordController.text.trim();
+                      if (pwd.length < 8) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Password must be at least 8 characters'), backgroundColor: Colors.red),
+                        );
+                        return;
+                      }
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await AdminApi.instance.resetUserPassword('1', pwd);
+                        if (context.mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Password updated successfully'), backgroundColor: Colors.green),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to update password: $e'), backgroundColor: Colors.red),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Update Password'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
@@ -872,14 +942,13 @@ class _AvatarMenuButton extends StatelessWidget {
       onSelected: (value) {
         if (value == 'SignOut' && onLogout != null) {
           onLogout!();
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$value action coming soon.')),
-          );
+        } else if (value == 'ChangePassword' || value == 'Profile') {
+          _showChangePasswordDialog(context);
         }
       },
       itemBuilder: (context) => [
         const PopupMenuItem(value: 'Profile', child: ListTile(leading: Icon(Icons.person_outline), title: Text('Profile'))),
+        const PopupMenuItem(value: 'ChangePassword', child: ListTile(leading: Icon(Icons.lock_reset), title: Text('Change Password'))),
         const PopupMenuDivider(),
         const PopupMenuItem(value: 'SignOut', child: ListTile(leading: Icon(Icons.logout), title: Text('Sign out'))),
       ],
