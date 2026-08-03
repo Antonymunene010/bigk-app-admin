@@ -156,6 +156,19 @@ class _UsersScreenState extends State<UsersScreen> {
     );
   }
 
+  void _showAssignRoleDialog(AdminUserSummary user) {
+    showDialog(
+      context: context,
+      builder: (context) => _AssignRoleDialog(
+        user: user,
+        onSaved: () {
+          _detailCache.remove(user.id);
+          _loadUsers();
+        },
+      ),
+    );
+  }
+
   void _toggleUserSelection(String userId) {
     setState(() {
       if (_selectedIds.contains(userId)) {
@@ -962,17 +975,23 @@ class _UsersScreenState extends State<UsersScreen> {
                                                       ),
                                                     ),
                                                   ),
-                                                  SizedBox(
-                                                    width: 130,
-                                                    child: Row(
-                                                      mainAxisAlignment: MainAxisAlignment.end,
-                                                      children: [
-                                                        if (!isPending)
-                                                          IconButton(
-                                                            icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
-                                                            onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
-                                                            tooltip: 'Edit User',
-                                                          ),
+                                                   SizedBox(
+                                                     width: 160,
+                                                     child: Row(
+                                                       mainAxisAlignment: MainAxisAlignment.end,
+                                                       children: [
+                                                         if (!isPending) ...[
+                                                           IconButton(
+                                                             icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
+                                                             onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
+                                                             tooltip: 'Edit User',
+                                                           ),
+                                                           IconButton(
+                                                             icon: Icon(Icons.admin_panel_settings_outlined, size: 18, color: AdminColors.accentEnd),
+                                                             onPressed: () => _showAssignRoleDialog(user),
+                                                             tooltip: 'Assign Role / Admin',
+                                                           ),
+                                                         ],
                                                         if (isPending)
                                                           IconButton(
                                                             icon: const Icon(Icons.cancel_outlined, size: 18, color: Colors.orange),
@@ -1568,6 +1587,130 @@ class _StatCard extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _AssignRoleDialog extends StatefulWidget {
+  const _AssignRoleDialog({
+    required this.user,
+    required this.onSaved,
+  });
+
+  final AdminUserSummary user;
+  final VoidCallback onSaved;
+
+  @override
+  State<_AssignRoleDialog> createState() => _AssignRoleDialogState();
+}
+
+class _AssignRoleDialogState extends State<_AssignRoleDialog> {
+  String _selectedRole = 'wallet_admin';
+  bool _loading = false;
+
+  Future<void> _save() async {
+    setState(() => _loading = true);
+    try {
+      await AdminApi.instance.assignUserRole(
+        widget.user.id,
+        _selectedRole,
+        isAdmin: _selectedRole != 'user',
+      );
+      widget.onSaved();
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('User role updated successfully'), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update role: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Dialog(
+      backgroundColor: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Container(
+        width: MediaQuery.of(context).size.width * 0.95,
+        constraints: const BoxConstraints(maxWidth: 400),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AdminColors.accentEnd.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.admin_panel_settings, color: AdminColors.accentEnd),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Assign User Role', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: isDark ? Colors.white : const Color(0xFF1F2937))),
+                      Text(widget.user.name, style: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF6B7280), fontSize: 13)),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            DropdownButtonFormField<String>(
+              value: _selectedRole,
+              decoration: const InputDecoration(
+                labelText: 'Role',
+                prefixIcon: Icon(Icons.security),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Admin')),
+                DropdownMenuItem(value: 'user', child: Text('Standard User')),
+              ],
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedRole = val);
+              },
+            ),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: _loading ? null : () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  onPressed: _loading ? null : _save,
+                  child: _loading
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Save Role'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

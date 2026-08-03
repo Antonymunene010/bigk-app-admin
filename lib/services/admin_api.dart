@@ -126,6 +126,22 @@ class AdminApi {
     }
   }
 
+  Future<void> assignUserRole(String userId, String role, {bool? isAdmin}) async {
+    try {
+      await _client.post(
+        '/wallets/$userId/role',
+        body: {
+          'role': role,
+          if (isAdmin != null) 'is_admin': isAdmin,
+        },
+      );
+    } catch (e) {
+      debugPrint('[AdminApi] assignUserRole error: $e');
+      await _handleError(e);
+      rethrow;
+    }
+  }
+
   Future<List<AdminTransactionSummary>> fetchTransactions({
     String? search,
     String? type,
