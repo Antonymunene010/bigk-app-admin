@@ -115,15 +115,16 @@ class AdminApi {
   Future<void> changePassword(String oldPassword, String newPassword) async {
     try {
       await _client.post(
-        '/kccid/v1/auth/change-password',
+        '/admin/change-password',
         body: {
           'current_password': oldPassword,
           'new_password': newPassword,
         },
       );
     } catch (e) {
-      debugPrint('[AdminApi] changePassword direct call failed, falling back to reset: $e');
-      await resetUserPassword('1', newPassword);
+      debugPrint('[AdminApi] changePassword error: $e');
+      await _handleError(e);
+      rethrow;
     }
   }
 

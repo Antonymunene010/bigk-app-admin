@@ -691,20 +691,28 @@ class _TopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 16),
           if (!compact) ...[
-            SizedBox(
-              width: 280,
-              child: TextField(
-                onChanged: onSearch,
-                decoration: InputDecoration(
-                  hintText: context.tr('search'),
-                  prefixIcon: const Icon(Icons.search),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 200, maxWidth: 480),
+                  child: TextField(
+                    onChanged: onSearch,
+                    decoration: InputDecoration(
+                      hintText: context.tr('search'),
+                      prefixIcon: const Icon(Icons.search),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: 16),
+          ] else ...[
+            const Spacer(),
+          ],
             // Language toggle
             Container(
               decoration: BoxDecoration(
@@ -804,7 +812,6 @@ class _TopBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-          ],
           Container(
             key: bellIconKey,
             decoration: BoxDecoration(
