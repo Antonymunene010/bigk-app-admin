@@ -680,31 +680,26 @@ class _TopBar extends StatelessWidget {
             ),
             const SizedBox(width: 4),
           ],
-          Flexible(
-            child: Text(
-              context.tr('admin_console'),
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                fontSize: compact ? 16 : null,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          Text(
+            context.tr('admin_console'),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: compact ? 16 : null,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 24),
           if (!compact) ...[
             Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 200, maxWidth: 480),
-                  child: TextField(
-                    onChanged: onSearch,
-                    decoration: InputDecoration(
-                      hintText: context.tr('search'),
-                      prefixIcon: const Icon(Icons.search),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  onChanged: onSearch,
+                  decoration: InputDecoration(
+                    hintText: context.tr('search'),
+                    prefixIcon: const Icon(Icons.search),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),
                 ),
               ),
