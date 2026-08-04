@@ -876,95 +876,128 @@ class _AvatarMenuButton extends StatelessWidget {
     bool isOldPasswordVisible = false;
     bool isNewPasswordVisible = false;
     bool isSaving = false;
+    String newPwdValue = '';
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Change Admin Password'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Enter your current password and a new password below:'),
-              const SizedBox(height: 16),
-              TextField(
-                controller: oldPasswordController,
-                obscureText: !isOldPasswordVisible,
-                decoration: InputDecoration(
-                  labelText: 'Current (Old) Password',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
-                    icon: Icon(isOldPasswordVisible ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setDialogState(() => isOldPasswordVisible = !isOldPasswordVisible),
-                    tooltip: isOldPasswordVisible ? 'Hide password' : 'Show password',
+        builder: (ctx, setDialogState) {
+          final hasMinLength = newPwdValue.length >= 8;
+          final hasUppercase = RegExp(r'[A-Z]').hasMatch(newPwdValue);
+          final hasDigit = RegExp(r'[0-9]').hasMatch(newPwdValue);
+          final hasSpecial = RegExp(r'[@$!%*?&#]').hasMatch(newPwdValue);
+          final allPassed = hasMinLength && hasUppercase && hasDigit && hasSpecial;
+
+          Widget ruleRow(String label, bool passed) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Icon(
+                    passed ? Icons.check_circle : Icons.cancel,
+                    size: 16,
+                    color: passed ? Colors.green : Colors.red.shade300,
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: passed ? Colors.green : Colors.grey,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: newPasswordController,
-                obscureText: !isNewPasswordVisible,
-                decoration: InputDecoration(
-                  labelText: 'New Password',
-                  prefixIcon: const Icon(Icons.lock_reset),
-                  suffixIcon: IconButton(
-                    icon: Icon(isNewPasswordVisible ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setDialogState(() => isNewPasswordVisible = !isNewPasswordVisible),
-                    tooltip: isNewPasswordVisible ? 'Hide password' : 'Show password',
+            );
+          }
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Text('Change Admin Password'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Enter your current password and a new password below:'),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: oldPasswordController,
+                  obscureText: !isOldPasswordVisible,
+                  decoration: InputDecoration(
+                    labelText: 'Current (Old) Password',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(isOldPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setDialogState(() => isOldPasswordVisible = !isOldPasswordVisible),
+                      tooltip: isOldPasswordVisible ? 'Hide password' : 'Show password',
+                    ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: newPasswordController,
+                  obscureText: !isNewPasswordVisible,
+                  onChanged: (v) => setDialogState(() => newPwdValue = v),
+                  decoration: InputDecoration(
+                    labelText: 'New Password',
+                    prefixIcon: const Icon(Icons.lock_reset),
+                    suffixIcon: IconButton(
+                      icon: Icon(isNewPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setDialogState(() => isNewPasswordVisible = !isNewPasswordVisible),
+                      tooltip: isNewPasswordVisible ? 'Hide password' : 'Show password',
+                    ),
+                  ),
+                ),
+                if (newPwdValue.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  ruleRow('At least 8 characters', hasMinLength),
+                  ruleRow('At least 1 uppercase letter (A-Z)', hasUppercase),
+                  ruleRow('At least 1 digit (0-9)', hasDigit),
+                  ruleRow('At least 1 special character (@\$!%*?&#)', hasSpecial),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: (isSaving || !allPassed)
+                    ? null
+                    : () async {
+                        final oldPwd = oldPasswordController.text.trim();
+                        if (oldPwd.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Please enter your current password'), backgroundColor: Colors.red),
+                          );
+                          return;
+                        }
+                        setDialogState(() => isSaving = true);
+                        try {
+                          await AdminApi.instance.changePassword(oldPwd, newPwdValue.trim());
+                          if (context.mounted) {
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Password updated successfully'), backgroundColor: Colors.green),
+                            );
+                          }
+                        } catch (e) {
+                          setDialogState(() => isSaving = false);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed to update password: $e'), backgroundColor: Colors.red),
+                            );
+                          }
+                        }
+                      },
+                child: isSaving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Text('Update Password'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: isSaving
-                  ? null
-                  : () async {
-                      final oldPwd = oldPasswordController.text.trim();
-                      final newPwd = newPasswordController.text.trim();
-                      if (oldPwd.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Please enter your current password'), backgroundColor: Colors.red),
-                        );
-                        return;
-                      }
-                      if (newPwd.length < 8) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('New password must be at least 8 characters'), backgroundColor: Colors.red),
-                        );
-                        return;
-                      }
-                      setDialogState(() => isSaving = true);
-                      try {
-                        await AdminApi.instance.changePassword(oldPwd, newPwd);
-                        if (context.mounted) {
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Password updated successfully'), backgroundColor: Colors.green),
-                          );
-                        }
-                      } catch (e) {
-                        setDialogState(() => isSaving = false);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to update password: $e'), backgroundColor: Colors.red),
-                          );
-                        }
-                      }
-                    },
-              child: isSaving
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Update Password'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
