@@ -986,11 +986,6 @@ class _UsersScreenState extends State<UsersScreen> {
                                                              onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
                                                              tooltip: 'Edit User',
                                                            ),
-                                                           IconButton(
-                                                             icon: Icon(Icons.admin_panel_settings_outlined, size: 18, color: AdminColors.accentEnd),
-                                                             onPressed: () => _showAssignRoleDialog(user),
-                                                             tooltip: 'Assign Role / Admin',
-                                                           ),
                                                          ],
                                                         if (isPending)
                                                           IconButton(
