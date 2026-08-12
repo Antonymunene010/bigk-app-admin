@@ -169,6 +169,75 @@ class _UsersScreenState extends State<UsersScreen> {
     );
   }
 
+  void _showResetPasswordDialog(AdminUserSummary user) {
+    final passwordController = TextEditingController();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Direct Password Override'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Reset password for ${user.name} (${user.email ?? user.handle}).'),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New Password',
+                  prefixIcon: Icon(Icons.lock_reset),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final pwd = passwordController.text.trim();
+                      if (pwd.length < 8) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Password must be at least 8 characters'), backgroundColor: Colors.red),
+                        );
+                        return;
+                      }
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await AdminApi.instance.resetUserPassword(user.id, pwd);
+                        if (mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Password updated successfully'), backgroundColor: Colors.green),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to reset password: $e'), backgroundColor: Colors.red),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Update Password'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _toggleUserSelection(String userId) {
     setState(() {
       if (_selectedIds.contains(userId)) {
@@ -975,18 +1044,28 @@ class _UsersScreenState extends State<UsersScreen> {
                                                       ),
                                                     ),
                                                   ),
-                                                   SizedBox(
-                                                     width: 160,
-                                                     child: Row(
-                                                       mainAxisAlignment: MainAxisAlignment.end,
-                                                       children: [
-                                                         if (!isPending) ...[
-                                                           IconButton(
-                                                             icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
-                                                             onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
-                                                             tooltip: 'Edit User',
-                                                           ),
-                                                         ],
+                                                  SizedBox(
+                                                    width: 220,
+                                                    child: Row(
+                                                      mainAxisAlignment: MainAxisAlignment.end,
+                                                      children: [
+                                                        if (!isPending) ...[
+                                                          IconButton(
+                                                            icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
+                                                            onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
+                                                            tooltip: 'Edit User',
+                                                          ),
+                                                          IconButton(
+                                                            icon: const Icon(Icons.admin_panel_settings_outlined, size: 18, color: AdminColors.accentEnd),
+                                                            onPressed: () => _showAssignRoleDialog(user),
+                                                            tooltip: 'Assign Role',
+                                                          ),
+                                                          IconButton(
+                                                            icon: const Icon(Icons.lock_reset, size: 18, color: Colors.amber),
+                                                            onPressed: () => _showResetPasswordDialog(user),
+                                                            tooltip: 'Reset Password',
+                                                          ),
+                                                        ],
                                                         if (isPending)
                                                           IconButton(
                                                             icon: const Icon(Icons.cancel_outlined, size: 18, color: Colors.orange),
@@ -1600,7 +1679,7 @@ class _AssignRoleDialog extends StatefulWidget {
 }
 
 class _AssignRoleDialogState extends State<_AssignRoleDialog> {
-  String _selectedRole = 'wallet_admin';
+  String _selectedRole = 'super_admin';
   bool _loading = false;
 
   Future<void> _save() async {
@@ -1678,8 +1757,15 @@ class _AssignRoleDialogState extends State<_AssignRoleDialog> {
                 prefixIcon: Icon(Icons.security),
               ),
               items: const [
+                DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
                 DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
-                DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Admin')),
+                DropdownMenuItem(value: 'finance_admin', child: Text('Finance Administrator')),
+                DropdownMenuItem(value: 'ops_admin', child: Text('Operations Administrator')),
+                DropdownMenuItem(value: 'customer_support', child: Text('Customer Support')),
+                DropdownMenuItem(value: 'rewards_manager', child: Text('Rewards Manager')),
+                DropdownMenuItem(value: 'compliance_reviewer', child: Text('Compliance & Risk Reviewer')),
+                DropdownMenuItem(value: 'technical_admin', child: Text('Technical Administrator')),
+                DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
                 DropdownMenuItem(value: 'user', child: Text('Standard User')),
               ],
               onChanged: (val) {
