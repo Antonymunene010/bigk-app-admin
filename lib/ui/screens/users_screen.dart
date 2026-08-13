@@ -929,8 +929,9 @@ class _UsersScreenState extends State<UsersScreen> {
                               Expanded(flex: 2, child: Text(context.tr('handle'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
                               Expanded(flex: 2, child: Text(context.tr('email'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
                               Expanded(flex: 1, child: Text(context.tr('balance'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
+                              Expanded(flex: 1, child: Text('Role', style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
                               Expanded(flex: 1, child: Text(context.tr('status'), style: TextStyle(fontWeight: FontWeight.w600, color: secondaryColor, fontSize: 12))),
-                              SizedBox(width: 130, child: Text(context.tr('actions'), style: TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF6B7280), fontSize: 12))),
+                              SizedBox(width: 220, child: Text(context.tr('actions'), style: TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF6B7280), fontSize: 12))),
                             ],
                           ),
                         ),
@@ -983,67 +984,87 @@ class _UsersScreenState extends State<UsersScreen> {
                                                         activeColor: AdminColors.accentEnd,
                                                       ),
                                                     ),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Row(
-                                                      children: [
-                                                        CircleAvatar(
-                                                          radius: 18,
-                                                          backgroundColor: AdminColors.accentEnd.withValues(alpha: 0.15),
-                                                          child: Text(
-                                                            user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                                                            style: const TextStyle(color: AdminColors.accentEnd, fontWeight: FontWeight.w600),
-                                                          ),
-                                                        ),
-                                                        const SizedBox(width: 12),
-                                                        Expanded(
-                                                          child: Text(
-                                                            user.name,
-                                                            style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
-                                                            overflow: TextOverflow.ellipsis,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(user.handle, style: TextStyle(color: secondaryColor)),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      user.email ?? '-',
-                                                      style: TextStyle(color: secondaryColor),
-                                                      overflow: TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 1,
-                                                    child: Text(
-                                                      user.balance,
-                                                      style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 1,
-                                                    child: Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                                      decoration: BoxDecoration(
-                                                        color: (isPending ? Colors.purple : isActive ? Colors.green : Colors.orange).withValues(alpha: 0.12),
-                                                        borderRadius: BorderRadius.circular(20),
-                                                      ),
-                                                      child: Text(
-                                                        isPending ? context.tr('pending_accept') : user.state,
-                                                        style: TextStyle(
-                                                          color: isPending ? Colors.purple : isActive ? Colors.green : Colors.orange,
-                                                          fontWeight: FontWeight.w600,
-                                                          fontSize: 12,
-                                                        ),
-                                                        textAlign: TextAlign.center,
-                                                      ),
-                                                    ),
-                                                  ),
+                                                   Expanded(
+                                                     flex: 2,
+                                                     child: Row(
+                                                       children: [
+                                                         CircleAvatar(
+                                                           radius: 18,
+                                                           backgroundColor: AdminColors.accentEnd.withValues(alpha: 0.15),
+                                                           child: Text(
+                                                             user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
+                                                             style: const TextStyle(color: AdminColors.accentEnd, fontWeight: FontWeight.w600),
+                                                           ),
+                                                         ),
+                                                         const SizedBox(width: 12),
+                                                         Expanded(
+                                                           child: Text(
+                                                             user.name,
+                                                             style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
+                                                             overflow: TextOverflow.ellipsis,
+                                                           ),
+                                                         ),
+                                                       ],
+                                                     ),
+                                                   ),
+                                                   Expanded(
+                                                     flex: 2,
+                                                     child: Text(user.handle, style: TextStyle(color: secondaryColor)),
+                                                   ),
+                                                   Expanded(
+                                                     flex: 2,
+                                                     child: Text(
+                                                       user.email ?? '-',
+                                                       style: TextStyle(color: secondaryColor),
+                                                       overflow: TextOverflow.ellipsis,
+                                                     ),
+                                                   ),
+                                                   Expanded(
+                                                     flex: 1,
+                                                     child: Text(
+                                                       user.balance,
+                                                       style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
+                                                     ),
+                                                   ),
+                                                   Expanded(
+                                                     flex: 1,
+                                                     child: Container(
+                                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                       decoration: BoxDecoration(
+                                                         color: (user.isAdmin ? AdminColors.accentEnd : Colors.blueGrey).withValues(alpha: 0.12),
+                                                         borderRadius: BorderRadius.circular(20),
+                                                       ),
+                                                       child: Text(
+                                                         user.roleDisplay,
+                                                         style: TextStyle(
+                                                           color: user.isAdmin ? AdminColors.accentEnd : Colors.blueGrey,
+                                                           fontWeight: FontWeight.w600,
+                                                           fontSize: 12,
+                                                         ),
+                                                         overflow: TextOverflow.ellipsis,
+                                                         textAlign: TextAlign.center,
+                                                       ),
+                                                     ),
+                                                   ),
+                                                   Expanded(
+                                                     flex: 1,
+                                                     child: Container(
+                                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                       decoration: BoxDecoration(
+                                                         color: (isPending ? Colors.purple : isActive ? Colors.green : Colors.orange).withValues(alpha: 0.12),
+                                                         borderRadius: BorderRadius.circular(20),
+                                                       ),
+                                                       child: Text(
+                                                         isPending ? context.tr('pending_accept') : user.state,
+                                                         style: TextStyle(
+                                                           color: isPending ? Colors.purple : isActive ? Colors.green : Colors.orange,
+                                                           fontWeight: FontWeight.w600,
+                                                           fontSize: 12,
+                                                         ),
+                                                         textAlign: TextAlign.center,
+                                                       ),
+                                                     ),
+                                                   ),
                                                   SizedBox(
                                                     width: 220,
                                                     child: Row(
@@ -1206,6 +1227,7 @@ class _InlineUserDetail extends StatelessWidget {
                       children: [
                         if (user.email != null && user.email!.isNotEmpty)
                           _InfoPill(label: context.tr('email'), value: user.email!, isDark: isDark),
+                        _InfoPill(label: 'Role', value: user.roleDisplay, isDark: isDark),
                         _InfoPill(label: context.tr('balance'), value: detail!.balance, isDark: isDark),
                         _InfoPill(
                           label: context.tr('joined'),
@@ -1679,8 +1701,14 @@ class _AssignRoleDialog extends StatefulWidget {
 }
 
 class _AssignRoleDialogState extends State<_AssignRoleDialog> {
-  String _selectedRole = 'super_admin';
+  late String _selectedRole;
   bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedRole = widget.user.role.isNotEmpty ? widget.user.role : 'super_admin';
+  }
 
   Future<void> _save() async {
     setState(() => _loading = true);

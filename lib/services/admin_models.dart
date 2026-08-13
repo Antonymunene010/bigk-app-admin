@@ -761,6 +761,8 @@ class AdminUserSummary {
     required this.balance,
     required this.state,
     this.email,
+    this.role = 'user',
+    this.isAdmin = false,
   });
 
   final String id;
@@ -769,8 +771,28 @@ class AdminUserSummary {
   final String balance;
   final String state;
   final String? email;
+  final String role;
+  final bool isAdmin;
+
+  String get roleDisplay {
+    switch (role) {
+      case 'product_owner': return 'Product Owner';
+      case 'super_admin': return 'Super Admin';
+      case 'finance_admin': return 'Finance Admin';
+      case 'ops_admin': return 'Operations Admin';
+      case 'customer_support': return 'Customer Support';
+      case 'rewards_manager': return 'Rewards Manager';
+      case 'compliance_reviewer': return 'Compliance Reviewer';
+      case 'technical_admin': return 'Technical Admin';
+      case 'auditor': return 'Auditor';
+      case 'wallet_admin': return 'Wallet Admin';
+      default: return isAdmin ? 'Admin' : 'Standard User';
+    }
+  }
 
   factory AdminUserSummary.fromJson(Map<String, dynamic> json) {
+    final isAdmin = json['is_admin'] == true || json['is_admin'] == 1 || json['is_admin'] == '1';
+    final role = json['role'] as String? ?? (isAdmin ? 'super_admin' : 'user');
     return AdminUserSummary(
       id: json['id'].toString(),
       name: json['display_name'] as String? ?? 'Unknown',
@@ -778,6 +800,8 @@ class AdminUserSummary {
       balance: '${formatKccCoins(json['balance'])} KCC Coins',
       state: json['state'] as String? ?? 'unknown',
       email: json['email'] as String?,
+      role: role,
+      isAdmin: isAdmin,
     );
   }
 }

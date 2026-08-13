@@ -27,7 +27,11 @@ class AdminSession {
   });
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
-  bool get isSuperAdmin => role == 'super_admin';
+  bool get isSuperAdmin =>
+      role == 'super_admin' ||
+      role == 'platform_admin' ||
+      role == 'platform_owner' ||
+      role == 'admin';
   
   /// Check if user has a specific permission
   bool hasPermission(String permission) {
