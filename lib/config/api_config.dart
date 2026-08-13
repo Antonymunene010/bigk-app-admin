@@ -29,39 +29,41 @@ class ApiConfig {
 
   /// Get API base URL
   static String get baseUrl {
+    if (_envAdminBaseUrl.isNotEmpty) return _envAdminBaseUrl;
+    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
     final v = _envValue('BIGK_ADMIN_API_BASE_URL') ??
         _envValue('API_BASE_URL');
     if (v != null) return v;
-    if (_envAdminBaseUrl.isNotEmpty) return _envAdminBaseUrl;
-    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
     return kDebugMode ? _localBaseUrl : _prodBaseUrl;
   }
 
   /// Get server URL without /api suffix
   static String get serverUrl {
+    if (_envAdminServerUrl.isNotEmpty) return _envAdminServerUrl;
+    if (_envServerUrl.isNotEmpty) return _envServerUrl;
     final v = _envValue('BIGK_ADMIN_SERVER_URL') ??
         _envValue('API_SERVER_URL');
     if (v != null) return v;
-    if (_envAdminServerUrl.isNotEmpty) return _envAdminServerUrl;
-    if (_envServerUrl.isNotEmpty) return _envServerUrl;
     return kDebugMode ? _localServerUrl : _prodServerUrl;
   }
 
   /// KCC ID base URL — always points to the kccid service, NEVER to bigk-admin
   static String get kccIdBaseUrl {
+    if (_envAdminKccIdBaseUrl.isNotEmpty) return _envAdminKccIdBaseUrl;
+    if (_envKccIdBaseUrl.isNotEmpty) return _envKccIdBaseUrl;
     final v = _envValue('BIGK_ADMIN_KCC_ID_BASE_URL') ??
         _envValue('KCC_ID_BASE_URL');
     if (v != null) return v;
-    if (_envAdminKccIdBaseUrl.isNotEmpty) return _envAdminKccIdBaseUrl;
-    if (_envKccIdBaseUrl.isNotEmpty) return _envKccIdBaseUrl;
     // Hardcoded fallback — kccid is separate from bigk-admin
     return kDebugMode ? _localKccIdUrl : _prodKccIdUrl;
   }
 
   /// KCC ID OAuth client id for PKCE flows
   static String get kccClientId {
+    const fromEnv = String.fromEnvironment('KCC_CLIENT_ID');
+    if (fromEnv.isNotEmpty) return fromEnv;
     final v = _envValue('KCC_CLIENT_ID');
     if (v != null) return v;
-    return const String.fromEnvironment('KCC_CLIENT_ID', defaultValue: 'bigk_admin');
+    return 'bigk_admin';
   }
 }
