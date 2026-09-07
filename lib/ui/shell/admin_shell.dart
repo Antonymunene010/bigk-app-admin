@@ -6,6 +6,7 @@ import 'package:universal_html/html.dart' as html;
 
 import '../../data/mock_admin_data.dart';
 import '../../services/admin_api.dart';
+import '../../services/admin_auth_service.dart';
 import '../../services/localization_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/app_theme.dart';
@@ -34,7 +35,7 @@ class AdminShell extends StatefulWidget {
 }
 
 class _AdminShellState extends State<AdminShell> {
-  int _index = 0;
+  String _selectedKey = 'dashboard';
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   // Nudge notification polling
@@ -47,15 +48,15 @@ class _AdminShellState extends State<AdminShell> {
   List<AlertEvent> _alerts = const [];
   Future<Map<String, dynamic>>? _dashboardFuture;
 
-  // Navigation items with localization keys
+  // Navigation items with localization keys (admin_users at second-last position)
   static const _navItemsData = [
     (icon: Icons.dashboard_outlined, key: 'dashboard'),
     (icon: Icons.people_alt_outlined, key: 'users'),
-    (icon: Icons.admin_panel_settings_outlined, key: 'admin_users'),
     (icon: Icons.swap_vert_outlined, key: 'ledger'),
     (icon: Icons.emoji_events_outlined, key: 'rewards'),
     (icon: Icons.account_balance_wallet_outlined, key: 'payments'),
     (icon: Icons.forum_outlined, key: 'feedback'),
+    (icon: Icons.manage_accounts_outlined, key: 'admin_users'),
     (icon: Icons.settings_outlined, key: 'settings'),
   ];
 
@@ -126,7 +127,7 @@ class _AdminShellState extends State<AdminShell> {
         onDismiss: _dismissNotification,
         onViewSubmissions: () {
           _dismissNotification();
-          setState(() => _index = 4); // Navigate to Rewards tab
+          setState(() => _selectedKey = 'rewards');
         },
       ),
     );
@@ -191,7 +192,7 @@ class _AdminShellState extends State<AdminShell> {
         },
         onViewRewards: () {
           _dismissAlertCenter();
-          setState(() => _index = 4);
+          setState(() => _selectedKey = 'rewards');
         },
       ),
     );
@@ -199,13 +200,23 @@ class _AdminShellState extends State<AdminShell> {
   }
 
   List<_NavItem> _getDestinations(BuildContext context) {
+    final session = AdminAuthService().currentSession;
+    final canManageAdmins = session?.canManageAdmins ?? false;
+
     return _navItemsData
-        .map((item) => _NavItem(icon: item.icon, label: context.tr(item.key)))
+        .where((item) => item.key != 'admin_users' || canManageAdmins)
+        .map((item) {
+          String label = context.tr(item.key);
+          if (item.key == 'admin_users' && (label == 'admin_users' || label.isEmpty)) {
+            label = 'Admin Users';
+          }
+          return _NavItem(icon: item.icon, label: label, key: item.key);
+        })
         .toList();
   }
 
-  void _selectNav(int index) {
-    setState(() => _index = index);
+  void _selectNav(String key) {
+    setState(() => _selectedKey = key);
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       Navigator.of(context).pop();
     }
@@ -468,7 +479,7 @@ class _AdminShellState extends State<AdminShell> {
                             : null,
                         compact: context.isMobile,
                       ),
-                      Expanded(child: _buildPage(_index)),
+                      Expanded(child: _buildPage(_selectedKey)),
                     ],
                   ),
                 ),
@@ -482,8 +493,8 @@ class _AdminShellState extends State<AdminShell> {
 
   // Build nav item with full row highlighting (like merchant dashboard)
   Widget _buildNavItem(int index, bool isDark, List<_NavItem> destinations) {
-    final isSelected = _index == index;
     final item = destinations[index];
+    final isSelected = _selectedKey == item.key;
     
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -493,7 +504,7 @@ class _AdminShellState extends State<AdminShell> {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
-          onTap: () => _selectNav(index),
+          onTap: () => _selectNav(item.key),
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -530,8 +541,8 @@ class _AdminShellState extends State<AdminShell> {
 
   // Build compact nav item for narrow rail
   Widget _buildCompactNavItem(int index, bool isDark, List<_NavItem> destinations) {
-    final isSelected = _index == index;
     final item = destinations[index];
+    final isSelected = _selectedKey == item.key;
     
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -543,7 +554,7 @@ class _AdminShellState extends State<AdminShell> {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
-            onTap: () => _selectNav(index),
+            onTap: () => _selectNav(item.key),
             borderRadius: BorderRadius.circular(10),
             child: Container(
               padding: const EdgeInsets.all(12),
@@ -561,9 +572,9 @@ class _AdminShellState extends State<AdminShell> {
     );
   }
 
-  Widget _buildPage(int index) {
-    switch (index) {
-      case 0:
+  Widget _buildPage(String key) {
+    switch (key) {
+      case 'dashboard':
         return FutureBuilder<Map<String, dynamic>>(
           future: _dashboardFuture,
           builder: (context, snapshot) {
@@ -594,23 +605,27 @@ class _AdminShellState extends State<AdminShell> {
               metrics: data['metrics'] as List<AdminMetric>,
               recentEvents: data['recentEvents'] as List<RecentLedgerEvent>,
               operationalStats: data['operationalStats'] as List<OperationalStat>,
-              onViewAllTransactions: () => setState(() => _index = 3),
+              onViewAllTransactions: () => setState(() => _selectedKey = 'ledger'),
             );
           },
         );
-      case 1:
+      case 'users':
         return const UsersScreen();
-      case 2:
-        return const AdminUsersScreen();
-      case 3:
+      case 'ledger':
         return const TransactionsScreen();
-      case 4:
+      case 'rewards':
         return const _RewardsTabView();
-      case 5:
+      case 'payments':
         return const PaymentsScreen();
-      case 6:
+      case 'feedback':
         return const SupportSubmissionsScreen();
-      case 7:
+      case 'admin_users':
+        final session = AdminAuthService().currentSession;
+        if (session?.canManageAdmins != true) {
+          return const Center(child: Text('Access Denied'));
+        }
+        return const AdminUsersScreen();
+      case 'settings':
         return const AppSettingsScreen();
       default:
         return const SizedBox.shrink();
@@ -622,11 +637,13 @@ class _AdminShellState extends State<AdminShell> {
 }
 
 class _NavItem {
-  const _NavItem({required this.icon, required this.label});
+  const _NavItem({required this.icon, required this.label, required this.key});
 
   final IconData icon;
   final String label;
+  final String key;
 }
+
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.onSearch,

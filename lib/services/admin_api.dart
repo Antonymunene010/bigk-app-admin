@@ -90,6 +90,26 @@ class AdminApi {
     }
   }
 
+  Future<void> revokeAdminUser(String userId) async {
+    try {
+      await _client.post('/admin/users/$userId/revoke');
+    } catch (e) {
+      debugPrint('[AdminApi] revokeAdminUser error: $e');
+      await _handleError(e);
+      rethrow;
+    }
+  }
+
+  Future<void> deleteAdminUser(String userId) async {
+    try {
+      await _client.delete('/admin/users/$userId/admin');
+    } catch (e) {
+      debugPrint('[AdminApi] deleteAdminUser error: $e');
+      await _handleError(e);
+      rethrow;
+    }
+  }
+
   Future<AdminUserDetail> fetchUserDetail(String userId) async {
     try {
       // Fetch user details

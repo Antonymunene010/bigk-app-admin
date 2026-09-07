@@ -32,6 +32,13 @@ class AdminSession {
       role == 'platform_admin' ||
       role == 'platform_owner' ||
       role == 'admin';
+  bool get canManageAdmins =>
+      role == 'super_admin' ||
+      role == 'platform_admin' ||
+      role == 'platform_owner' ||
+      role == 'wallet_admin' ||
+      role == 'product_owner' ||
+      role == 'admin';
   
   /// Check if user has a specific permission
   bool hasPermission(String permission) {

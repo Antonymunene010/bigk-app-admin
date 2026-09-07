@@ -244,6 +244,167 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     );
   }
 
+  Future<void> _confirmRevokeAdmin(AdminUserSummary user) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Revoke Admin Access'),
+        content: Text('Are you sure you want to revoke admin access for ${user.name}? They will no longer be able to log in to the admin portal.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.orange),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Revoke Access'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        await AdminApi.instance.revokeAdminUser(user.id);
+        _loadUsers();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Admin access revoked successfully.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to revoke admin access: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteAdmin(AdminUserSummary user) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Admin User'),
+        content: Text('Are you sure you want to delete ${user.name}? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        await AdminApi.instance.deleteAdminUser(user.id);
+        _loadUsers();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Admin user deleted successfully.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to delete admin user: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Widget _buildActionsMenu(AdminUserSummary user) {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert, size: 20),
+      itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: 'role',
+          child: Row(
+            children: [
+              Icon(Icons.security, size: 18, color: AdminColors.primaryBlue),
+              SizedBox(width: 8),
+              Text('Change Admin Role'),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'password',
+          child: Row(
+            children: [
+              Icon(Icons.lock_reset, size: 18),
+              SizedBox(width: 8),
+              Text('Set Password'),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'edit',
+          child: Row(
+            children: [
+              Icon(Icons.edit, size: 18),
+              SizedBox(width: 8),
+              Text('Edit Details'),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'revoke',
+          child: Row(
+            children: [
+              Icon(Icons.block, size: 18, color: Colors.orange),
+              SizedBox(width: 8),
+              Text('Revoke Access', style: TextStyle(color: Colors.orange)),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'delete',
+          child: Row(
+            children: [
+              Icon(Icons.delete_outline, size: 18, color: Colors.red),
+              SizedBox(width: 8),
+              Text('Delete', style: TextStyle(color: Colors.red)),
+            ],
+          ),
+        ),
+      ],
+      onSelected: (value) {
+        if (value == 'role') {
+          _showAssignRoleDialog(user);
+        } else if (value == 'password') {
+          _showResetPasswordDialog(user);
+        } else if (value == 'edit') {
+          _showEditAdminDialog(user);
+        } else if (value == 'revoke') {
+          _confirmRevokeAdmin(user);
+        } else if (value == 'delete') {
+          _confirmDeleteAdmin(user);
+        }
+      },
+    );
+  }
+
   Color _getRoleColor(String role) {
     switch (role) {
       case 'product_owner':
@@ -315,7 +476,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 ),
                 AdminPrimaryButton(
                   onPressed: _showAddAdminDialog,
-                  icon: Icons.person_add_alt_1,
+                  icon: Icons.add,
                   label: 'Add Admin',
                 ),
               ],
@@ -568,26 +729,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                             ),
                           ),
                           DataCell(
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.security, size: 18),
-                                  tooltip: 'Assign Role',
-                                  onPressed: () => _showAssignRoleDialog(user),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.lock_reset, size: 18),
-                                  tooltip: 'Reset Password',
-                                  onPressed: () => _showResetPasswordDialog(user),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.edit_outlined, size: 18),
-                                  tooltip: 'Edit Details',
-                                  onPressed: () => _showEditAdminDialog(user),
-                                ),
-                              ],
-                            ),
+                            _buildActionsMenu(user),
                           ),
                         ],
                       );
@@ -845,7 +987,7 @@ class _AddAdminDialogState extends State<_AddAdminDialog> {
                       controller: _phoneController,
                       decoration: const InputDecoration(
                         labelText: 'Phone (Optional)',
-                        prefixIcon: Icon(Icons.phone_outlined),
+                        prefixIcon: Icon(Icons.phone),
                       ),
                     ),
                   ),
@@ -974,7 +1116,7 @@ class _AdminAssignRoleDialogState extends State<_AdminAssignRoleDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Assign Admin Role',
+                        'Change Admin Role',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
