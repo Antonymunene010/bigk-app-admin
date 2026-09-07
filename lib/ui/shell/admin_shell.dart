@@ -731,6 +731,8 @@ class _TopBar extends StatelessWidget {
           ],
             // Language toggle
             Container(
+              height: 40,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isDark 
                     ? Colors.white.withValues(alpha: 0.05)
@@ -765,13 +767,13 @@ class _TopBar extends StatelessWidget {
                   ),
                 ],
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.language,
-                        size: 20,
+                        size: 18,
                         color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
                       ),
                       const SizedBox(width: 4),
@@ -780,6 +782,7 @@ class _TopBar extends StatelessWidget {
                         style: TextStyle(
                           color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
                           fontWeight: FontWeight.w500,
+                          fontSize: 13,
                         ),
                       ),
                     ],
@@ -790,6 +793,9 @@ class _TopBar extends StatelessWidget {
             const SizedBox(width: 12),
             // Theme selector
             Container(
+              height: 40,
+              width: 40,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isDark 
                     ? Colors.white.withValues(alpha: 0.05)
@@ -818,10 +824,10 @@ class _TopBar extends StatelessWidget {
                       ),
                     )
                     .toList(),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
+                child: Center(
                   child: Icon(
                     _themeIconForMode(settings.themeMode),
+                    size: 20,
                     color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
                   ),
                 ),
@@ -830,46 +836,50 @@ class _TopBar extends StatelessWidget {
             const SizedBox(width: 12),
           Container(
             key: bellIconKey,
+            height: 40,
+            width: 40,
             decoration: BoxDecoration(
               color: isDark 
                   ? Colors.white.withValues(alpha: 0.05)
                   : AdminColors.lightBorder.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                IconButton(
-                  onPressed: onOpenNotifications,
-                  icon: Icon(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onOpenNotifications,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Icon(
                     Icons.notifications_none,
+                    size: 20,
                     color: isDark ? Colors.white70 : AdminColors.lightTextSecondary,
                   ),
-                  tooltip: 'Notifications',
-                ),
-                if (notificationCount > 0)
-                  Positioned(
-                    right: 8,
-                    top: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                      child: Text(
-                        notificationCount > 99 ? '99+' : '$notificationCount',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                  if (notificationCount > 0)
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        child: Text(
+                          notificationCount > 99 ? '99+' : '$notificationCount',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -1113,9 +1123,9 @@ class _AvatarMenuButton extends StatelessWidget {
         const PopupMenuItem(value: 'SignOut', child: ListTile(leading: Icon(Icons.logout), title: Text('Sign out'))),
       ],
       child: CircleAvatar(
-        radius: 18,
+        radius: 20,
         backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.2),
-        child: Icon(Icons.person, color: theme.brightness == Brightness.dark ? Colors.white : AdminColors.lightTextPrimary),
+        child: Icon(Icons.person, size: 20, color: theme.brightness == Brightness.dark ? Colors.white : AdminColors.lightTextPrimary),
       ),
     );
   }

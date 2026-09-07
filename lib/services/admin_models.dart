@@ -495,7 +495,7 @@ class MallProduct {
       case 'paused':
         return 'Paused';
       case 'out_of_stock':
-        return 'Out of stock';
+        return 'Out Of Stock';
       case 'low_stock':
         return 'Low stock';
       case 'archived':
