@@ -19,6 +19,7 @@ import '../screens/achievements_screen.dart';
 import '../screens/task_analytics_screen.dart';
 import '../screens/transactions_screen.dart';
 import '../screens/users_screen.dart';
+import '../screens/admin_users_screen.dart';
 import '../screens/app_settings_screen.dart';
 import '../screens/support_submissions_screen.dart';
 import '../widgets/desktop_experience_banner.dart';
@@ -50,6 +51,7 @@ class _AdminShellState extends State<AdminShell> {
   static const _navItemsData = [
     (icon: Icons.dashboard_outlined, key: 'dashboard'),
     (icon: Icons.people_alt_outlined, key: 'users'),
+    (icon: Icons.admin_panel_settings_outlined, key: 'admin_users'),
     (icon: Icons.swap_vert_outlined, key: 'ledger'),
     (icon: Icons.emoji_events_outlined, key: 'rewards'),
     (icon: Icons.account_balance_wallet_outlined, key: 'payments'),
@@ -124,7 +126,7 @@ class _AdminShellState extends State<AdminShell> {
         onDismiss: _dismissNotification,
         onViewSubmissions: () {
           _dismissNotification();
-          setState(() => _index = 3); // Navigate to Rewards tab
+          setState(() => _index = 4); // Navigate to Rewards tab
         },
       ),
     );
@@ -189,7 +191,7 @@ class _AdminShellState extends State<AdminShell> {
         },
         onViewRewards: () {
           _dismissAlertCenter();
-          setState(() => _index = 3);
+          setState(() => _index = 4);
         },
       ),
     );
@@ -592,21 +594,23 @@ class _AdminShellState extends State<AdminShell> {
               metrics: data['metrics'] as List<AdminMetric>,
               recentEvents: data['recentEvents'] as List<RecentLedgerEvent>,
               operationalStats: data['operationalStats'] as List<OperationalStat>,
-              onViewAllTransactions: () => setState(() => _index = 2),
+              onViewAllTransactions: () => setState(() => _index = 3),
             );
           },
         );
       case 1:
         return const UsersScreen();
       case 2:
-        return const TransactionsScreen();
+        return const AdminUsersScreen();
       case 3:
-        return const _RewardsTabView();
+        return const TransactionsScreen();
       case 4:
-        return const PaymentsScreen();
+        return const _RewardsTabView();
       case 5:
-        return const SupportSubmissionsScreen();
+        return const PaymentsScreen();
       case 6:
+        return const SupportSubmissionsScreen();
+      case 7:
         return const AppSettingsScreen();
       default:
         return const SizedBox.shrink();

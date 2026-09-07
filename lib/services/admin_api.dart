@@ -43,11 +43,14 @@ class AdminApi {
     }
   }
 
-  Future<List<AdminUserSummary>> fetchUsers({String? search}) async {
+  Future<List<AdminUserSummary>> fetchUsers({String? search, bool? isAdmin}) async {
     try {
       final queryParams = <String, String>{};
       if (search != null && search.trim().isNotEmpty) {
         queryParams['search'] = search.trim();
+      }
+      if (isAdmin != null) {
+        queryParams['is_admin'] = isAdmin.toString();
       }
       final response = await _client.get(
         '/wallets',
@@ -70,6 +73,18 @@ class AdminApi {
       }).toList();
     } catch (e) {
       debugPrint('[AdminApi] fetchUsers error: $e');
+      await _handleError(e);
+      rethrow;
+    }
+  }
+
+  Future<AdminUserSummary> createAdminUser(Map<String, dynamic> data) async {
+    try {
+      final response = await _client.post('/admin/users', body: data);
+      final raw = response['data'] ?? response;
+      return AdminUserSummary.fromJson(Map<String, dynamic>.from(raw as Map));
+    } catch (e) {
+      debugPrint('[AdminApi] createAdminUser error: $e');
       await _handleError(e);
       rethrow;
     }

@@ -1,6 +1,7 @@
 {
   "dashboard": "Dashboard",
   "users": "Users",
+  "admin_users": "Admin Users",
   "ledger": "Ledger",
   "transactions": "Transactions",
   "tasks": "Tasks",
