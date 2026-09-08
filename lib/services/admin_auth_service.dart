@@ -14,6 +14,7 @@ class AdminSession {
   final String email;
   final String name;
   final String role;
+  final List<String> permissions;
   final DateTime expiresAt;
 
   AdminSession({
@@ -23,26 +24,37 @@ class AdminSession {
     required this.email,
     required this.name,
     required this.role,
+    this.permissions = const [],
     required this.expiresAt,
   });
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
-  bool get isSuperAdmin =>
-      role == 'super_admin' ||
-      role == 'platform_admin' ||
-      role == 'platform_owner' ||
-      role == 'admin';
-  bool get canManageAdmins =>
-      role == 'super_admin' ||
-      role == 'platform_admin' ||
-      role == 'platform_owner' ||
-      role == 'wallet_admin' ||
-      role == 'product_owner' ||
-      role == 'admin';
-  
+  bool get isSuperAdmin {
+    final r = role.toLowerCase().trim();
+    return r == 'super_admin' || r == 'platform_owner';
+  }
+  bool get canManageAdmins => hasPermission('admins:manage');
+  bool get canViewAdmins => hasPermission('admins:view');
+
+  bool get canViewUsers => hasPermission('users:view');
+  bool get canEditUsers => hasPermission('users:edit');
+  bool get canSuspendUsers => hasPermission('users:suspend');
+
+  bool get canViewWallets => hasPermission('wallets:view');
+  bool get canViewTransactions => hasPermission('transactions:view');
+  bool get canFreezeTransactions => hasPermission('transactions:freeze');
+  bool get canExecuteAdjustments => hasPermission('adjustments:execute');
+
+  bool get canManageCampaigns => hasPermission('campaigns:manage');
+  bool get canDistributeRewards => hasPermission('rewards:distribute');
+
+  bool get canCustomizeRoles => hasPermission('roles:customize');
+  bool get canManageSettings => hasPermission('settings:manage');
+
   /// Check if user has a specific permission
   bool hasPermission(String permission) {
-    return isSuperAdmin;
+    if (isSuperAdmin) return true;
+    return permissions.contains(permission);
   }
 
   Map<String, dynamic> toJson() => {
@@ -52,6 +64,7 @@ class AdminSession {
     'email': email,
     'name': name,
     'role': role,
+    'permissions': permissions,
     'expiresAt': expiresAt.toIso8601String(),
   };
 
@@ -62,6 +75,7 @@ class AdminSession {
     email: json['email'] as String,
     name: json['name'] as String,
     role: json['role'] as String,
+    permissions: (json['permissions'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
     expiresAt: DateTime.parse(json['expiresAt'] as String),
   );
 }
@@ -166,6 +180,10 @@ class AdminAuthService {
         email: adminData['email'] as String? ?? email,
         name: adminData['name'] as String? ?? 'Admin User',
         role: adminData['role'] as String? ?? 'super_admin',
+        permissions: (adminData['permissions'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            [],
         expiresAt: tokenResult.expiresAt,
       );
 

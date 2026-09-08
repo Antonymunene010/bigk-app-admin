@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:universal_html/html.dart' show AnchorElement, Blob, Url;
 
 import '../../services/admin_api.dart';
+import '../../services/admin_auth_service.dart';
 import '../../services/api_client.dart';
 import '../../services/localization_service.dart';
 import '../../theme/app_theme.dart';
@@ -426,14 +427,16 @@ class _UsersScreenState extends State<UsersScreen> {
                   label: context.tr('export'),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: AdminPrimaryButton(
-                  onPressed: () => _showInviteUserDialog(),
-                  icon: Icons.person_add_outlined,
-                  label: context.tr('invite_user'),
+              if (AdminAuthService().currentSession?.canEditUsers ?? false) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AdminPrimaryButton(
+                    onPressed: () => _showInviteUserDialog(),
+                    icon: Icons.person_add_outlined,
+                    label: context.tr('invite_user'),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],
@@ -449,12 +452,14 @@ class _UsersScreenState extends State<UsersScreen> {
           icon: Icons.download_outlined,
           label: context.tr('export'),
         ),
-        const SizedBox(width: 12),
-        AdminPrimaryButton(
-          onPressed: () => _showInviteUserDialog(),
-          icon: Icons.person_add_outlined,
-          label: context.tr('invite_user'),
-        ),
+        if (AdminAuthService().currentSession?.canEditUsers ?? false) ...[
+          const SizedBox(width: 12),
+          AdminPrimaryButton(
+            onPressed: () => _showInviteUserDialog(),
+            icon: Icons.person_add_outlined,
+            label: context.tr('invite_user'),
+          ),
+        ],
       ],
     );
   }
@@ -1071,34 +1076,39 @@ class _UsersScreenState extends State<UsersScreen> {
                                                       mainAxisAlignment: MainAxisAlignment.end,
                                                       children: [
                                                         if (!isPending) ...[
-                                                          IconButton(
-                                                            icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
-                                                            onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
-                                                            tooltip: 'Edit User',
-                                                          ),
-                                                          IconButton(
-                                                            icon: const Icon(Icons.admin_panel_settings_outlined, size: 18, color: AdminColors.accentEnd),
-                                                            onPressed: () => _showAssignRoleDialog(user),
-                                                            tooltip: 'Assign Role',
-                                                          ),
-                                                          IconButton(
-                                                            icon: const Icon(Icons.lock_reset, size: 18, color: Colors.amber),
-                                                            onPressed: () => _showResetPasswordDialog(user),
-                                                            tooltip: 'Reset Password',
-                                                          ),
+                                                          if (AdminAuthService().currentSession?.canEditUsers ?? false)
+                                                            IconButton(
+                                                              icon: Icon(Icons.edit_outlined, size: 18, color: secondaryColor),
+                                                              onPressed: () => _showEditUserDialog(user, _detailCache[user.id]),
+                                                              tooltip: 'Edit User',
+                                                            ),
+                                                          if (AdminAuthService().currentSession?.canManageAdmins ?? false)
+                                                            IconButton(
+                                                              icon: const Icon(Icons.admin_panel_settings_outlined, size: 18, color: AdminColors.accentEnd),
+                                                              onPressed: () => _showAssignRoleDialog(user),
+                                                              tooltip: 'Assign Role',
+                                                            ),
+                                                          if (AdminAuthService().currentSession?.canEditUsers ?? false)
+                                                            IconButton(
+                                                              icon: const Icon(Icons.lock_reset, size: 18, color: Colors.amber),
+                                                              onPressed: () => _showResetPasswordDialog(user),
+                                                              tooltip: 'Reset Password',
+                                                            ),
                                                         ],
-                                                        if (isPending)
-                                                          IconButton(
-                                                            icon: const Icon(Icons.cancel_outlined, size: 18, color: Colors.orange),
-                                                            onPressed: () => _cancelInvitation(user),
-                                                            tooltip: 'Cancel Invitation',
-                                                          )
-                                                        else
-                                                          IconButton(
-                                                            icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                                                            onPressed: () => _deleteUser(user),
-                                                            tooltip: 'Delete User',
-                                                          ),
+                                                        if (AdminAuthService().currentSession?.canSuspendUsers ?? false) ...[
+                                                          if (isPending)
+                                                            IconButton(
+                                                              icon: const Icon(Icons.cancel_outlined, size: 18, color: Colors.orange),
+                                                              onPressed: () => _cancelInvitation(user),
+                                                              tooltip: 'Cancel Invitation',
+                                                            )
+                                                          else
+                                                            IconButton(
+                                                              icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                                              onPressed: () => _deleteUser(user),
+                                                              tooltip: 'Delete User',
+                                                            ),
+                                                        ],
                                                         Icon(
                                                           isSelected ? Icons.expand_less : Icons.expand_more,
                                                           color: secondaryColor,
@@ -1239,35 +1249,41 @@ class _InlineUserDetail extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Builder(
-                          builder: (context) {
-                            final isActive = user.state.toLowerCase() == 'active';
-                            return ElevatedButton.icon(
-                              onPressed: onToggleState,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: isActive 
-                                    ? Colors.orange.withValues(alpha: 0.15)
-                                    : Colors.green.withValues(alpha: 0.15),
-                                foregroundColor: isActive 
-                                    ? Colors.orange
-                                    : Colors.green,
-                                elevation: 0,
-                              ),
-                              icon: Icon(isActive ? Icons.lock : Icons.lock_open),
-                              label: Text(isActive ? context.tr('freeze_account') : context.tr('unfreeze_account')),
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 12),
-                        OutlinedButton.icon(
-                          onPressed: onEdit,
-                          icon: const Icon(Icons.edit_outlined),
-                          label: Text(context.tr('edit_user')),
-                        ),
-                      ],
-                    ),
+                    if ((AdminAuthService().currentSession?.canSuspendUsers ?? false) ||
+                        (AdminAuthService().currentSession?.canEditUsers ?? false))
+                      Row(
+                        children: [
+                          if (AdminAuthService().currentSession?.canSuspendUsers ?? false)
+                            Builder(
+                              builder: (context) {
+                                final isActive = user.state.toLowerCase() == 'active';
+                                return ElevatedButton.icon(
+                                  onPressed: onToggleState,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isActive 
+                                        ? Colors.orange.withValues(alpha: 0.15)
+                                        : Colors.green.withValues(alpha: 0.15),
+                                    foregroundColor: isActive 
+                                        ? Colors.orange
+                                        : Colors.green,
+                                    elevation: 0,
+                                  ),
+                                  icon: Icon(isActive ? Icons.lock : Icons.lock_open),
+                                  label: Text(isActive ? context.tr('freeze_account') : context.tr('unfreeze_account')),
+                                );
+                              },
+                            ),
+                          if ((AdminAuthService().currentSession?.canSuspendUsers ?? false) &&
+                              (AdminAuthService().currentSession?.canEditUsers ?? false))
+                            const SizedBox(width: 12),
+                          if (AdminAuthService().currentSession?.canEditUsers ?? false)
+                            OutlinedButton.icon(
+                              onPressed: onEdit,
+                              icon: const Icon(Icons.edit_outlined),
+                              label: Text(context.tr('edit_user')),
+                            ),
+                        ],
+                      ),
                     const SizedBox(height: 20),
                     Text(context.tr('recent_activity'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textColor)),
                     const SizedBox(height: 12),

@@ -201,10 +201,30 @@ class _AdminShellState extends State<AdminShell> {
 
   List<_NavItem> _getDestinations(BuildContext context) {
     final session = AdminAuthService().currentSession;
-    final canManageAdmins = session?.canManageAdmins ?? false;
 
     return _navItemsData
-        .where((item) => item.key != 'admin_users' || canManageAdmins)
+        .where((item) {
+          switch (item.key) {
+            case 'dashboard':
+              return true;
+            case 'users':
+              return session?.canViewUsers ?? false;
+            case 'ledger':
+              return (session?.canViewTransactions ?? false) || (session?.canViewWallets ?? false);
+            case 'rewards':
+              return (session?.canManageCampaigns ?? false) || (session?.canDistributeRewards ?? false);
+            case 'payments':
+              return (session?.canExecuteAdjustments ?? false) || (session?.canViewTransactions ?? false);
+            case 'feedback':
+              return session?.canViewUsers ?? false;
+            case 'admin_users':
+              return (session?.canViewAdmins ?? false) || (session?.canManageAdmins ?? false);
+            case 'settings':
+              return session?.canManageSettings ?? false;
+            default:
+              return true;
+          }
+        })
         .map((item) {
           String label = context.tr(item.key);
           if (item.key == 'admin_users' && (label == 'admin_users' || label.isEmpty)) {
@@ -479,7 +499,13 @@ class _AdminShellState extends State<AdminShell> {
                             : null,
                         compact: context.isMobile,
                       ),
-                      Expanded(child: _buildPage(_selectedKey)),
+                      Expanded(
+                        child: _buildPage(
+                          destinations.any((d) => d.key == _selectedKey)
+                              ? _selectedKey
+                              : (destinations.isNotEmpty ? destinations.first.key : 'dashboard'),
+                        ),
+                      ),
                     ],
                   ),
                 ),
