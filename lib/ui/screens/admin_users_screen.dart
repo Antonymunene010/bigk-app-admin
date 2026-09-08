@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/admin_api.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/admin_buttons.dart';
+import '../widgets/roles_matrix_dialog.dart';
 
 class AdminUsersScreen extends StatefulWidget {
   const AdminUsersScreen({super.key});
@@ -448,39 +449,85 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            if (!isMobile)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Admin Users',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1F2937),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Manage platform administrators, role authorizations, and credentials.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: isDark ? Colors.white60 : const Color(0xFF6B7280),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AdminSecondaryButton(
+                    onPressed: () => RolesMatrixDialog.show(context),
+                    icon: Icons.shield_outlined,
+                    label: 'Roles & Permissions',
+                  ),
+                  const SizedBox(width: 12),
+                  AdminPrimaryButton(
+                    onPressed: _showAddAdminDialog,
+                    icon: Icons.add,
+                    label: 'Add Admin',
+                  ),
+                ],
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Admin Users',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : const Color(0xFF1F2937),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Manage platform administrators, role authorizations, and credentials.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? Colors.white60 : const Color(0xFF6B7280),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Text(
-                        'Admin Users',
-                        style: TextStyle(
-                          fontSize: isMobile ? 22 : 28,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : const Color(0xFF1F2937),
-                        ),
+                      AdminSecondaryButton(
+                        onPressed: () => RolesMatrixDialog.show(context),
+                        icon: Icons.shield_outlined,
+                        label: 'Roles & Permissions',
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Manage platform administrators, role authorizations, and credentials.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: isDark ? Colors.white60 : const Color(0xFF6B7280),
-                        ),
+                      AdminPrimaryButton(
+                        onPressed: _showAddAdminDialog,
+                        icon: Icons.add,
+                        label: 'Add Admin',
                       ),
                     ],
                   ),
-                ),
-                AdminPrimaryButton(
-                  onPressed: _showAddAdminDialog,
-                  icon: Icons.add,
-                  label: '+ Add Admin',
-                ),
-              ],
-            ),
+                ],
+              ),
             const SizedBox(height: 24),
 
             // Stat Cards
@@ -919,27 +966,33 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white60 : AdminColors.lightTextSecondary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white60 : AdminColors.lightTextSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : AdminColors.lightTextPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -1049,7 +1102,7 @@ class _AddAdminDialogState extends State<_AddAdminDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '+ Add New Admin',
+                          'Add New Admin',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,

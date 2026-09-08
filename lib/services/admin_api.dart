@@ -1582,4 +1582,36 @@ class AdminApi {
       rethrow;
     }
   }
+
+  // ========== Roles & Permissions Matrix ==========
+  Future<Map<String, dynamic>> fetchRolesMatrix() async {
+    try {
+      final response = await _client.get('/admin/roles/matrix');
+      return response is Map<String, dynamic> ? response : <String, dynamic>{};
+    } catch (e) {
+      debugPrint('[AdminApi] fetchRolesMatrix error: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> updateRolePermissions(String role, List<String> permissions) async {
+    try {
+      await _client.put(
+        '/admin/roles/$role/permissions',
+        body: {'permissions': permissions},
+      );
+    } catch (e) {
+      debugPrint('[AdminApi] updateRolePermissions error: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> resetRolePermissions(String role) async {
+    try {
+      await _client.post('/admin/roles/$role/reset');
+    } catch (e) {
+      debugPrint('[AdminApi] resetRolePermissions error: $e');
+      rethrow;
+    }
+  }
 }

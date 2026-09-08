@@ -497,6 +497,7 @@ file:///home/munene/Desktop/repos/bigk-app-admin/lib/services/settings_service.d
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/theme/app_theme.dart
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/theme/breakpoints.dart
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/screens/achievements_screen.dart
+file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/screens/admin_users_screen.dart
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/screens/app_settings_screen.dart
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/screens/campaigns_screen.dart
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/screens/dashboard_screen.dart
@@ -512,6 +513,7 @@ file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/shell/admin_shell.dart
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/widgets/admin_buttons.dart
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/widgets/desktop_experience_banner.dart
 file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/widgets/recent_events_list.dart
+file:///home/munene/Desktop/repos/bigk-app-admin/lib/ui/widgets/roles_matrix_dialog.dart
 file:///home/munene/flutter/bin/cache/dart-sdk/lib/libraries.json
 file:///home/munene/flutter/bin/cache/flutter_web_sdk/kernel/dart2js_platform.dill
 file:///home/munene/flutter/packages/flutter/lib/animation.dart
