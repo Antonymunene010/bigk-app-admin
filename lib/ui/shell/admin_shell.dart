@@ -56,7 +56,7 @@ class _AdminShellState extends State<AdminShell> {
     (icon: Icons.emoji_events_outlined, key: 'rewards'),
     (icon: Icons.account_balance_wallet_outlined, key: 'payments'),
     (icon: Icons.forum_outlined, key: 'feedback'),
-    (icon: Icons.manage_accounts_outlined, key: 'admin_users'),
+    (icon: Icons.admin_panel_settings_outlined, key: 'admin_users'),
     (icon: Icons.settings_outlined, key: 'settings'),
   ];
 
