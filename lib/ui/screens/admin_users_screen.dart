@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/admin_api.dart';
+import '../../services/admin_auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/admin_buttons.dart';
 import '../widgets/roles_matrix_dialog.dart';
@@ -1155,17 +1156,21 @@ class _AddAdminDialogState extends State<_AddAdminDialog> {
                   labelText: 'Admin Role *',
                   prefixIcon: Icon(Icons.security),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
-                  DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
-                  DropdownMenuItem(value: 'finance_admin', child: Text('Finance Administrator')),
-                  DropdownMenuItem(value: 'ops_admin', child: Text('Operations Administrator')),
-                  DropdownMenuItem(value: 'customer_support', child: Text('Customer Support')),
-                  DropdownMenuItem(value: 'rewards_manager', child: Text('Rewards Manager')),
-                  DropdownMenuItem(value: 'compliance_reviewer', child: Text('Compliance Reviewer')),
-                  DropdownMenuItem(value: 'technical_admin', child: Text('Technical Administrator')),
-                  DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
-                  DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Administrator')),
+                items: [
+                  if (AdminAuthService().currentSession?.isSuperAdmin ?? false) ...[
+                    const DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                    const DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                  ],
+                  const DropdownMenuItem(value: 'platform_admin', child: Text('Platform Administrator')),
+                  const DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
+                  const DropdownMenuItem(value: 'finance_admin', child: Text('Finance Administrator')),
+                  const DropdownMenuItem(value: 'ops_admin', child: Text('Operations Administrator')),
+                  const DropdownMenuItem(value: 'customer_support', child: Text('Customer Support')),
+                  const DropdownMenuItem(value: 'rewards_manager', child: Text('Rewards Manager')),
+                  const DropdownMenuItem(value: 'compliance_reviewer', child: Text('Compliance Reviewer')),
+                  const DropdownMenuItem(value: 'technical_admin', child: Text('Technical Administrator')),
+                  const DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
+                  const DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Administrator')),
                 ],
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedRole = val);
@@ -1348,17 +1353,21 @@ class _AdminAssignRoleDialogState extends State<_AdminAssignRoleDialog> {
                 labelText: 'Role',
                 prefixIcon: Icon(Icons.security),
               ),
-              items: const [
-                DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
-                DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
-                DropdownMenuItem(value: 'finance_admin', child: Text('Finance Administrator')),
-                DropdownMenuItem(value: 'ops_admin', child: Text('Operations Administrator')),
-                DropdownMenuItem(value: 'customer_support', child: Text('Customer Support')),
-                DropdownMenuItem(value: 'rewards_manager', child: Text('Rewards Manager')),
-                DropdownMenuItem(value: 'compliance_reviewer', child: Text('Compliance Reviewer')),
-                DropdownMenuItem(value: 'technical_admin', child: Text('Technical Administrator')),
-                DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
-                DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Administrator')),
+              items: [
+                if (AdminAuthService().currentSession?.isSuperAdmin ?? false) ...[
+                  const DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                  const DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                ],
+                const DropdownMenuItem(value: 'platform_admin', child: Text('Platform Administrator')),
+                const DropdownMenuItem(value: 'product_owner', child: Text('Product Owner')),
+                const DropdownMenuItem(value: 'finance_admin', child: Text('Finance Administrator')),
+                const DropdownMenuItem(value: 'ops_admin', child: Text('Operations Administrator')),
+                const DropdownMenuItem(value: 'customer_support', child: Text('Customer Support')),
+                const DropdownMenuItem(value: 'rewards_manager', child: Text('Rewards Manager')),
+                const DropdownMenuItem(value: 'compliance_reviewer', child: Text('Compliance Reviewer')),
+                const DropdownMenuItem(value: 'technical_admin', child: Text('Technical Administrator')),
+                const DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
+                const DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Administrator')),
               ],
               onChanged: (val) {
                 if (val != null) setState(() => _selectedRole = val);
