@@ -13,7 +13,7 @@ This frontend depends on two backend services:
 
 - **Framework:** Flutter Web (Dart 3.x)
 - **Auth:** KCC ID (OAuth 2.0 PKCE flow)
-- **Hosting:** Firebase Hosting / Static Nginx
+- **Hosting:** Nginx (Tencent Cloud Lighthouse)
 
 ## Setup & Local Run
 
@@ -40,9 +40,6 @@ Environment variables are loaded from `.env` in the root:
 ```bash
 # Build release assets
 flutter build web --release
-
-# Deploy to Firebase Hosting
-firebase deploy --only hosting
 ```
 
 ## Project Structure
@@ -53,8 +50,7 @@ bigk-app-admin/
 ├── assets/               Static images and icons
 ├── web/                  HTML index host and service worker
 ├── test/                 Unit and widget tests
-├── pubspec.yaml          Flutter manifest and dependencies
-└── firebase.json         Firebase Hosting configuration
+└── pubspec.yaml          Flutter manifest and dependencies
 ```
 
 ## Platform Repositories
