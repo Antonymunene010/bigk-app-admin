@@ -1032,6 +1032,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
       'email_reward_submitted': 'Email Task Submission Received',
       'email_reward_received': 'Email Reward Received',
       'email_reward_rejected': 'Email Reward Rejected',
+      'email_admin_welcome': 'Admin Welcome / Invitation',
+      'email_admin_removed': 'Admin Access Revoked',
+      'email_admin_password_reset': 'Admin Password Reset',
     };
 
     // Create a friendly title from template name
@@ -1048,6 +1051,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen>
       icon = Icons.shopping_bag_outlined;
     } else if (templateName.contains('payment')) {
       icon = Icons.payment_outlined;
+    } else if (templateName.contains('admin')) {
+      icon = Icons.admin_panel_settings_outlined;
     } else if (templateName.contains('password')) {
       icon = Icons.lock_outline;
     } else if (templateName.contains('welcome')) {

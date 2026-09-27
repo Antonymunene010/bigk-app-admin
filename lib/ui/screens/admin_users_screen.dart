@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../services/admin_api.dart';
@@ -100,6 +102,12 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     bool obscure = true;
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
+    String generateRandomPassword() {
+      const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#%*';
+      final rnd = Random.secure();
+      return List.generate(12, (_) => chars[rnd.nextInt(chars.length)]).join();
+    }
+
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -116,10 +124,26 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 obscureText: obscure,
                 decoration: InputDecoration(
                   labelText: 'New Password',
+                  helperText: 'An email will be sent informing the administrator of their new credentials.',
                   prefixIcon: const Icon(Icons.lock_reset),
-                  suffixIcon: IconButton(
-                    icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setDialogState(() => obscure = !obscure),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Generate Random Password',
+                        icon: const Icon(Icons.auto_awesome, size: 20),
+                        onPressed: () {
+                          setDialogState(() {
+                            passwordController.text = generateRandomPassword();
+                            obscure = false;
+                          });
+                        },
+                      ),
+                      IconButton(
+                        icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
+                        onPressed: () => setDialogState(() => obscure = !obscure),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1021,6 +1045,12 @@ class _AddAdminDialogState extends State<_AddAdminDialog> {
   bool _obscurePassword = true;
   bool _loading = false;
 
+  String _generateRandomPassword() {
+    const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#%*';
+    final rnd = Random.secure();
+    return List.generate(12, (_) => chars[rnd.nextInt(chars.length)]).join();
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -1206,10 +1236,26 @@ class _AddAdminDialogState extends State<_AddAdminDialog> {
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
                   labelText: 'Initial Password *',
+                  helperText: 'A welcome email with login credentials will be sent to this user.',
                   prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Generate Random Password',
+                        icon: const Icon(Icons.auto_awesome, size: 20),
+                        onPressed: () {
+                          setState(() {
+                            _passwordController.text = _generateRandomPassword();
+                            _obscurePassword = false;
+                          });
+                        },
+                      ),
+                      IconButton(
+                        icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      ),
+                    ],
                   ),
                 ),
                 validator: (val) {
