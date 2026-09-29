@@ -228,7 +228,7 @@ class _AdminShellState extends State<AdminShell> {
         .map((item) {
           String label = context.tr(item.key);
           if (item.key == 'admin_users' && (label == 'admin_users' || label.isEmpty)) {
-            label = 'Admin Users';
+            label = 'Access Control';
           }
           return _NavItem(icon: item.icon, label: label, key: item.key);
         })

@@ -1,7 +1,7 @@
 {
   "dashboard": "控制台",
   "users": "用户",
-  "admin_users": "管理员用户",
+  "admin_users": "访问控制",
   "ledger": "账本",
   "transactions": "交易",
   "tasks": "任务",

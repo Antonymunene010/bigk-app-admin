@@ -483,7 +483,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Admin Users',
+                          'Access Control',
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
@@ -510,7 +510,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   AdminPrimaryButton(
                     onPressed: _showAddAdminDialog,
                     icon: Icons.add,
-                    label: 'Add Admin',
+                    label: 'Create User',
                   ),
                 ],
               )
@@ -519,7 +519,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Admin Users',
+                    'Access Control',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -547,7 +547,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                       AdminPrimaryButton(
                         onPressed: _showAddAdminDialog,
                         icon: Icons.add,
-                        label: 'Add Admin',
+                        label: 'Create User',
                       ),
                     ],
                   ),
@@ -857,104 +857,215 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
-                      horizontalMargin: 20,
-                      columnSpacing: 24,
-                      columns: const [
-                        DataColumn(label: Text('Admin User')),
-                        DataColumn(label: Text('Email')),
-                        DataColumn(label: Text('Role')),
-                        DataColumn(label: Text('Status')),
-                        DataColumn(label: Text('Actions')),
-                      ],
-                      rows: users.map((user) {
-                        final roleColor = _getRoleColor(user.role);
-                        return DataRow(
-                          cells: [
-                            DataCell(
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 16,
-                                    backgroundColor: roleColor.withValues(alpha: 0.15),
-                                    child: Text(
-                                      user.name.isNotEmpty ? user.name[0].toUpperCase() : 'A',
-                                      style: TextStyle(
-                                        color: roleColor,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
-                                      ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const double minTableWidth = 800;
+                      final double tableWidth = constraints.maxWidth < minTableWidth ? minTableWidth : constraints.maxWidth;
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: tableWidth,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Table header
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF9FAFB),
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        user.name,
-                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                                      ),
-                                      Text(
-                                        user.handle,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                        'User',
                                         style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark ? Colors.white70 : const Color(0xFF6B7280),
                                           fontSize: 12,
-                                          color: isDark ? Colors.white60 : const Color(0xFF6B7280),
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                        'Email',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        'Role',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        'Status',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 60,
+                                      child: Text(
+                                        'Actions',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Table rows
+                              ...users.asMap().entries.map((entry) {
+                                final index = entry.key;
+                                final user = entry.value;
+                                final roleColor = _getRoleColor(user.role);
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    border: index < users.length - 1
+                                        ? Border(
+                                            bottom: BorderSide(
+                                              color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 3,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            CircleAvatar(
+                                              radius: 16,
+                                              backgroundColor: roleColor.withValues(alpha: 0.15),
+                                              child: Text(
+                                                user.name.isNotEmpty ? user.name[0].toUpperCase() : 'A',
+                                                style: TextStyle(
+                                                  color: roleColor,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    user.name,
+                                                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                  Text(
+                                                    user.handle,
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color: isDark ? Colors.white60 : const Color(0xFF6B7280),
+                                                    ),
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        flex: 3,
+                                        child: Text(
+                                          user.email ?? '—',
+                                          style: const TextStyle(fontSize: 13),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        flex: 2,
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: roleColor.withValues(alpha: 0.12),
+                                              borderRadius: BorderRadius.circular(8),
+                                              border: Border.all(color: roleColor.withValues(alpha: 0.3)),
+                                            ),
+                                            child: Text(
+                                              user.roleDisplay,
+                                              style: TextStyle(
+                                                color: roleColor,
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        flex: 2,
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: (user.state == 'active' ? Colors.green : Colors.orange).withValues(alpha: 0.15),
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              user.state.toUpperCase(),
+                                              style: TextStyle(
+                                                color: user.state == 'active' ? Colors.green : Colors.orange,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: 60,
+                                        child: Center(
+                                          child: _buildActionsMenu(user),
                                         ),
                                       ),
                                     ],
                                   ),
-                                ],
-                              ),
-                            ),
-                            DataCell(
-                              Text(user.email ?? '—', style: const TextStyle(fontSize: 13)),
-                            ),
-                            DataCell(
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: roleColor.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: roleColor.withValues(alpha: 0.3)),
-                                ),
-                                child: Text(
-                                  user.roleDisplay,
-                                  style: TextStyle(
-                                    color: roleColor,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            DataCell(
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: (user.state == 'active' ? Colors.green : Colors.orange).withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  user.state.toUpperCase(),
-                                  style: TextStyle(
-                                    color: user.state == 'active' ? Colors.green : Colors.orange,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            DataCell(
-                              _buildActionsMenu(user),
-                            ),
-                          ],
-                        );
-                      }).toList(),
-                    ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -1133,7 +1244,7 @@ class _AddAdminDialogState extends State<_AddAdminDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Add New Admin',
+                          'Create User',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
@@ -1141,7 +1252,7 @@ class _AddAdminDialogState extends State<_AddAdminDialog> {
                           ),
                         ),
                         Text(
-                          'Create a platform administrative account',
+                          'Create a platform user account',
                           style: TextStyle(
                             color: isDark ? Colors.white70 : const Color(0xFF6B7280),
                             fontSize: 13,
@@ -1277,7 +1388,7 @@ class _AddAdminDialogState extends State<_AddAdminDialog> {
                     onPressed: _loading ? null : _submit,
                     child: _loading
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Text('Create Admin'),
+                        : const Text('Create User'),
                   ),
                 ],
               ),
