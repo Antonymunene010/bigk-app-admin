@@ -22,9 +22,13 @@
 **/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins-dependencies
+.metadata
 .pub-cache/
 .pub/
 /coverage/
 
 # Environment secrets
 .env
+.env.*
+!.env.example
+**/assets/.env
